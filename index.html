@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>أكاديمية رشوان</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2b2680">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f5fb;--card:#fff;--ink:#171a33;--mute:#676b86;--brand:#4f46e5;--brand2:#0ea5a4;--line:#e4e6f2;--field:#fbfbfe;--soft:#eef0fb;--softink:#4f46e5;--danger:#fdecec;--dangerink:#c22}
@@ -54,6 +57,26 @@ a{color:var(--softink)}
 .demo{background:#fff4cc;color:#6b5200;text-align:center;padding:6px 10px;font-size:.82rem}
 .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 table{width:100%;display:block;overflow-x:auto;white-space:nowrap;border-collapse:collapse;font-size:.9rem}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+.hero{background:linear-gradient(135deg,#1e1b4b,#4338ca 60%,#0891b2);color:#fff;border-radius:24px;padding:22px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero h2{font-size:1.45rem;margin:0}.hero p{opacity:.85}
+.hero:after{content:'🎓';position:absolute;left:12px;bottom:-14px;font-size:5.5rem;opacity:.22;transform:rotate(-12deg)}
+.list{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.course{display:block;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 30px #1a1a4022;animation:up .5s both;transition:transform .2s}
+.course:hover{transform:translateY(-4px)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+.art{position:relative;height:150px;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--a),var(--z));background-size:cover;background-position:center}
+.art:before,.art:after{content:'';position:absolute;border-radius:50%;border:22px solid #ffffff18;width:170px;height:170px;top:-70px;left:-40px}
+.art:after{width:110px;height:110px;top:80px;left:auto;right:-30px}
+.art i{position:absolute;font:800 1.5rem/1 monospace;font-style:normal;opacity:.35;direction:ltr}
+.art i:nth-child(1){top:18px;left:22%}.art i:nth-child(2){top:90px;left:10%;font-size:2.2rem}.art i:nth-child(3){top:28px;right:38%;font-size:1.1rem}.art i:nth-child(4){bottom:14px;left:45%}
+.art .big{position:absolute;right:22px;top:50%;transform:translateY(-50%);font-size:4.2rem;filter:drop-shadow(0 8px 12px #0006)}
+.art.photo:before,.art.photo:after{display:none}
+.body{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}
+.body b{display:block;font-size:1.15rem}.body small{color:var(--mute)}
+.banner-art{border-radius:24px;height:180px;margin-bottom:14px}
+.banner-art h2{position:absolute;bottom:12px;left:18px;right:18px;margin:0;font-size:1.5rem;text-shadow:0 2px 10px #000a;z-index:1}
+.banner-art .big{top:40%}
+@media(prefers-reduced-motion:reduce){.course{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -82,7 +105,23 @@ const app = document.getElementById('app');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem = {}; // احتياطي لو المتصفح رافض التخزين
-const store = {get(k,d){if(k in mem) return mem[k];try{return JSON.parse(localStorage.getItem(k)) ?? d}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v));delete mem[k]}catch{mem[k]=v}}, del(k){delete mem[k];try{localStorage.removeItem(k)}catch{}}};
+// الدخول بيتحفظ في مكانين: تخزين المتصفح و Cookie لمدة طويلة
+const COOKIE_KEYS = ['token','dark'];
+const jar = {
+  get(k){const m=document.cookie.match('(?:^|; )'+k+'=([^;]*)');return m?decodeURIComponent(m[1]):null},
+  set(k,v,age=34560000){document.cookie=k+'='+encodeURIComponent(v)+';max-age='+age+';path=/;SameSite=Lax'+(location.protocol==='https:'?';Secure':'')}
+};
+const store = {
+  get(k,d){if(k in mem) return mem[k];let raw=null;try{raw=localStorage.getItem(k)}catch{}
+    if(raw===null&&COOKIE_KEYS.includes(k)) raw=jar.get(k);
+    try{return JSON.parse(raw) ?? d}catch{return d}},
+  set(k,v){const s=JSON.stringify(v);let ok=false;
+    try{localStorage.setItem(k,s);ok=true}catch{}
+    if(COOKIE_KEYS.includes(k)){jar.set(k,s);ok=ok||jar.get(k)!==null}
+    if(ok) delete mem[k]; else mem[k]=v;
+    return ok},
+  del(k){delete mem[k];try{localStorage.removeItem(k)}catch{}if(COOKIE_KEYS.includes(k)) jar.set(k,'',0)}
+};
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const safeUrl = u => /^(https?:\/\/|data:(image|video|application\/pdf))/i.test(u||'') ? u : '';
 
@@ -160,7 +199,10 @@ function register(mode='new'){
     const name=$('n').value.trim().replace(/\s+/g,' '), phone=normPhone($('ph').value);
     if(name.length<3) return $('e').textContent='اكتب اسمك';
     if(!phone) return $('e').textContent='اكتب رقم موبايل مصري صحيح (11 رقم)';
-    try{store.set('token',isNew?await api.register(name,phone,$('g').value):await api.login(name,phone));route()}
+    try{const tk=isNew?await api.register(name,phone,$('g').value):await api.login(name,phone);
+      if(!store.set('token',tk)) alert('المتصفح ده مانع حفظ البيانات، فهيطلب منك الدخول تاني لما تقفله. افتح الموقع من Chrome العادي واسمح بحفظ بيانات المواقع.');
+      try{navigator.storage?.persist?.()}catch{}
+      route()}
     catch(x){$('e').textContent=x.message.includes('exists')?'الرقم ده عنده حساب. دوس "عندي حساب"':x.message.includes('not_found')?'الاسم أو الرقم مش مطابقين':'حصلت مشكلة، جرب تاني'}
   };
 }
@@ -184,12 +226,26 @@ const shrink=file=>new Promise((ok,no)=>{const img=new Image(),src=URL.createObj
   img.onload=()=>{const k=Math.min(1,800/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>ok(new File([b],'cover.jpg',{type:'image/jpeg'})),'image/jpeg',.82)};
   img.onerror=()=>no(new Error('الصورة دي مش مدعومة'));img.src=src});
+const THEMES=[
+  [/math|رياض|calc|algebra|جبر|تفاضل|إحصا|statis/i,'#1d4ed8','#7c3aed',['∑','π','∫','√x']],
+  [/phys|فيزي/i,'#6d28d9','#db2777',['E=mc²','λ','⚛','F=ma']],
+  [/program|برمج|code|computer|حاسب|data/i,'#064e3b','#0ea5a4',['</>','{ }','01','if()']],
+  [/chem|كيم/i,'#b45309','#dc2626',['H₂O','⌬','CO₂','Na⁺']],
+  [/english|انجليزي|إنجليزي|lang|عربي|لغة/i,'#be123c','#f97316',['Aa','“ ”','ض','Abc']],
+  [/bio|أحياء/i,'#166534','#65a30d',['🧬','DNA','🌿','ATP']]];
+const EXTRA=[['#0f766e','#2563eb'],['#9d174d','#7c3aed'],['#c2410c','#ca8a04'],['#334155','#4f46e5']];
+function art(s,cls='',inner=''){
+  const code=[...String(s.name)].reduce((n,c)=>n+c.codePointAt(0),0), t=THEMES.find(x=>x[0].test(s.name));
+  const [a,z]=t?[t[1],t[2]]:EXTRA[code%EXTRA.length], img=safeUrl(s.image);
+  const bg=img?`background-image:linear-gradient(#0002,#0008),url('${esc(encodeURI(decodeURI(img)).replace(/'/g,'%27'))}')`:'';
+  return `<div class="art ${img?'photo':''} ${cls}" style="--a:${a};--z:${z};${bg}">${img?'':(t?t[3]:['✦','★','◆','✎']).map(g=>`<i>${g}</i>`).join('')+`<span class="big">${esc(s.icon||'📘')}</span>`}${inner}</div>`}
 const lessonCard=(l,extra='')=>`<article class="card"><div class="row between"><h2>${esc(l.title)}</h2>${extra}</div>${l.body?`<p style="white-space:pre-wrap">${esc(l.body)}</p>`:''}${media(l)}</article>`;
 
 let view='home';
 async function student(){
   $('logout').hidden=true;
   const t=store.get('token'); if(!t) return register();
+  if(t) store.set('token',t); // تجديد مدة الحفظ
   const data=await api.content(t);
   if(!data){store.del('token');return register()}
   $('menu').hidden=false; $('menu').onclick=()=>$('drawer').hidden=false;
@@ -208,15 +264,15 @@ async function student(){
     <div class="card"><h2>بياناتي</h2>${info('التليفون',`<bdi>${esc(m.phone)}</bdi>`)}${info('المحافظة',esc(m.governorate||'—'))}${info('تاريخ التسجيل',esc(new Date(m.created_at).toLocaleDateString('ar-EG')))}</div>
     <div class="card"><h2>موادي</h2>${[...mine,...wait].map(x=>`<div class="info"><b>${esc(x.icon)} ${esc(x.name)}</b>${x.status==='approved'?`<button data-mine="${esc(x.id)}">دخول</button>`:'<span class="muted">⏳ مستني الموافقة</span>'}</div>`).join('')||'<p class="muted">لسه مش مشترك في أي مادة</p>'}</div>`;
     app.querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>show(b.dataset.mine))};
-  const home=()=>{const badge={approved:'<button data-open>دخول</button>',pending:'<button class="ghost" disabled>⏳ مستني الموافقة</button>',none:'<button class="ghost" data-join>طلب انضمام</button>'};
-    app.innerHTML=`<div class="row between"><h2>المواد</h2><button class="ghost" id="again">تحديث</button></div><div class="list">${data.subjects.map(s=>`<div class="card course" data-id="${esc(s.id)}">${cover(s,'cover')||`<span class="ic">${esc(s.icon||'📘')}</span>`}<div class="grow"><b>${esc(s.name)}</b><small>${Number(s.lesson_count)} درس</small></div>${badge[s.status]}</div>`).join('')||'<p class="muted">لسه مفيش مواد</p>'}</div>`;
+  const home=()=>{const badge={approved:'<button data-open>دخول ←</button>',pending:'<button class="ghost" disabled>⏳ مستني</button>',none:'<button class="ghost" data-join>طلب انضمام</button>'};
+    app.innerHTML=`<div class="hero"><h2>أهلاً ${esc(data.me.name.split(' ')[0])} 👋</h2><p>اختار مادتك وابدأ مذاكرة</p></div><div class="row between"><h2>المواد (${data.subjects.length})</h2><button class="ghost" id="again">تحديث</button></div><div class="list">${data.subjects.map((s,i)=>`<div class="card course" style="animation-delay:${i*80}ms" data-id="${esc(s.id)}">${art(s)}<div class="body"><div><b>${esc(s.name)}</b><small>${Number(s.lesson_count)} درس</small></div>${badge[s.status]}</div></div>`).join('')||'<p class="muted">لسه مفيش مواد</p>'}</div>`;
     $('again').onclick=route;
     app.querySelectorAll('.course').forEach(c=>{const o=c.querySelector('[data-open]'),j=c.querySelector('[data-join]');
       if(o) o.onclick=()=>show(c.dataset.id);
       if(j) j.onclick=async()=>{j.disabled=true;try{await api.join(t,c.dataset.id);route()}catch(x){j.disabled=false;alert('حصلت مشكلة، جرب تاني')}}})};
   const open=s=>{const ls=data.lessons.filter(l=>l.subject_id===s.id);
     const paint=k=>{const list=ls.filter(l=>kindOf(l)===k);
-      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المواد</button><h2 style="margin:0">${esc(s.icon)} ${esc(s.name)}</h2></div>${cover(s,'banner')}<div class="tabs">${Object.entries(KINDS).map(([key,v])=>`<button class="${key===k?'':'ghost'}" data-k="${key}">${v} (${ls.filter(l=>kindOf(l)===key).length})</button>`).join('')}</div>${list.map(l=>lessonCard(l)).join('')||'<p class="card muted">لسه مفيش حاجة هنا</p>'}`;
+      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المواد</button></div>${art(s,'banner-art',`<h2>${esc(s.name)}</h2>`)}<div class="tabs">${Object.entries(KINDS).map(([key,v])=>`<button class="${key===k?'':'ghost'}" data-k="${key}">${v} (${ls.filter(l=>kindOf(l)===key).length})</button>`).join('')}</div>${list.map(l=>lessonCard(l)).join('')||'<p class="card muted">لسه مفيش حاجة هنا</p>'}`;
       $('back').onclick=()=>show('home'); app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>paint(b.dataset.k))};
     paint('video')};
   show(view);
