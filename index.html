@@ -151,9 +151,11 @@ const save = d => store.set('demo2',d);
 
 const api = DEMO ? {
   async settings(){return demoDB().settings},
-  async register(name,phone,gov){const d=demoDB();if(d.students.some(x=>x.phone===phone)) throw new Error('exists');
-    const s={id:uid(),name,phone,governorate:gov,token:uid(),created_at:new Date().toISOString()};d.students.push(s);save(d);return s.token},
-  async login(name,phone){const s=demoDB().students.find(x=>x.phone===phone&&x.name===name);if(!s) throw new Error('not_found');return s.token},
+  async register(name,phone,gov,pass){const d=demoDB();if(d.students.some(x=>x.phone===phone)) throw new Error('exists');
+    const s={id:uid(),name,phone,governorate:gov,pass,token:uid(),created_at:new Date().toISOString()};d.students.push(s);save(d);return s.token},
+  async login(phone,pass){const s=demoDB().students.find(x=>x.phone===phone&&x.pass===pass);return s?s.token:null},
+  async changePass(t,old,nw){const d=demoDB();const s=d.students.find(x=>x.token===t);if(s.pass&&s.pass!==old) throw new Error('wrong_old');s.pass=nw;save(d)},
+  async setPass(id,nw){const d=demoDB();const s=d.students.find(x=>x.id===id);s.pass=nw;s.token=uid();save(d)},
   async content(t){const d=demoDB();const me=d.students.find(s=>s.token===t);if(!me) return null;if(!me.approved) return {pending:true,me};
     const st=id=>{const e=(d.enrollments||[]).find(e=>e.student_id===me.id&&e.subject_id===id);return e?(e.approved?'approved':'pending'):'none'};
     return {me,subjects:d.subjects.map(s=>({...s,status:st(s.id),lesson_count:d.lessons.filter(l=>l.subject_id===s.id).length})),lessons:d.lessons.filter(l=>st(l.subject_id)==='approved')}},
@@ -171,8 +173,10 @@ const api = DEMO ? {
   upload(file){return new Promise((ok,no)=>{if(file.size>1.5e6) return no(new Error('وضع التجربة يقبل ملفات أقل من 1.5 ميجا'));const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(file)})}
 } : {
   async settings(){return check(await sb.from('settings').select('*').eq('id',1).single())},
-  async register(name,phone,gov){return check(await sb.rpc('register_student',{p_name:name,p_phone:phone,p_gov:gov}))},
-  async login(name,phone){return check(await sb.rpc('login_student',{p_name:name,p_phone:phone}))},
+  async register(name,phone,gov,pass){return check(await sb.rpc('register_student',{p_name:name,p_phone:phone,p_gov:gov,p_pass:pass}))},
+  async login(phone,pass){return check(await sb.rpc('login_student',{p_phone:phone,p_pass:pass}))},
+  async changePass(t,old,nw){check(await sb.rpc('change_password',{p_token:t,p_old:old,p_new:nw}))},
+  async setPass(id,nw){check(await sb.rpc('admin_set_password',{p_id:id,p_new:nw}))},
   async content(t){return check(await sb.rpc('get_content',{p_token:t}))},
   async join(t,sid){check(await sb.rpc('request_join',{p_token:t,p_subject:sid}))},
   async approveJoin(id){check(await sb.from('enrollments').update({approved:true}).eq('id',id))},
@@ -206,20 +210,25 @@ function register(mode='new'){
   $('logout').hidden=true; $('menu').hidden=true; const isNew=mode==='new';
   app.innerHTML=`<form class="card narrow" id="f"><div class="tabs"><button type="button" id="tn" class="${isNew?'':'ghost'}">إنشاء حساب</button><button type="button" id="tl" class="${isNew?'ghost':''}">عندي حساب</button></div>
   <h2>${isNew?'أهلاً بيك 👋':'تسجيل الدخول'}</h2>
-  <label for="n">${isNew?'الاسم بالكامل':'الاسم زي ما سجلته'}</label><input id="n" required maxlength="80" autocomplete="name">
+  ${isNew?'<label for="n">الاسم بالكامل</label><input id="n" required maxlength="80" autocomplete="name">':''}
   <label for="ph">رقم التليفون</label><input id="ph" required inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr">
+  <label for="pw">${isNew?'اعمل كلمة سر (6 حروف أو أرقام على الأقل)':'كلمة السر'}</label><input id="pw" type="password" required maxlength="60" dir="ltr" autocomplete="${isNew?'new-password':'current-password'}">
+  <label style="font-weight:400"><input type="checkbox" id="see" style="width:auto"> إظهار كلمة السر</label>
   ${isNew?`<label for="g">المحافظة</label><select id="g" required><option value="">اختار محافظتك</option>${GOVS.map(g=>`<option>${g}</option>`).join('')}</select>`:''}
-  <button class="full">${isNew?'إنشاء الحساب':'دخول'}</button><p class="err" id="e"></p></form>`;
+  <button class="full">${isNew?'إنشاء الحساب':'دخول'}</button><p class="err" id="e"></p>${isNew?'':`<p class="muted">نسيت كلمة السر أو معندكش واحدة؟ <a target="_blank" rel="noopener" href="https://wa.me/201109265540?text=${encodeURIComponent('السلام عليكم باشمهندس، محتاج كلمة سر جديدة لحسابي')}">كلم المهندس على واتساب</a></p>`}</form>`;
+  $('see').onchange=()=>$('pw').type=$('see').checked?'text':'password';
   $('tn').onclick=()=>register('new'); $('tl').onclick=()=>register('login');
   $('f').onsubmit=async ev=>{ev.preventDefault();
-    const name=$('n').value.trim().replace(/\s+/g,' '), phone=normPhone($('ph').value);
-    if(name.length<3) return $('e').textContent='اكتب اسمك';
+    const name=isNew?$('n').value.trim().replace(/\s+/g,' '):'', phone=normPhone($('ph').value), pass=$('pw').value;
+    if(isNew&&name.length<3) return $('e').textContent='اكتب اسمك';
     if(!phone) return $('e').textContent='اكتب رقم موبايل مصري صحيح (11 رقم)';
-    try{const tk=isNew?await api.register(name,phone,$('g').value):await api.login(name,phone);
+    if(isNew&&pass.length<6) return $('e').textContent='كلمة السر لازم 6 حروف أو أرقام على الأقل';
+    try{const tk=isNew?await api.register(name,phone,$('g').value,pass):await api.login(phone,pass);
+      if(!tk) return $('e').textContent='الرقم أو كلمة السر غلط';
       if(!store.set('token',tk)) alert('المتصفح ده مانع حفظ البيانات، فهيطلب منك الدخول تاني لما تقفله. افتح الموقع من Chrome العادي واسمح بحفظ بيانات المواقع.');
       try{navigator.storage?.persist?.()}catch{}
       route()}
-    catch(x){$('e').textContent=x.message.includes('exists')?'الرقم ده عنده حساب. دوس "عندي حساب"':x.message.includes('not_found')?'الاسم أو الرقم مش مطابقين':'حصلت مشكلة، جرب تاني'}
+    catch(x){$('e').textContent=x.message.includes('exists')?'الرقم ده عنده حساب. دوس "عندي حساب"':x.message.includes('locked')?'محاولات كتير غلط. استنى ربع ساعة وجرب تاني':'حصلت مشكلة، جرب تاني'}
   };
 }
 
@@ -332,8 +341,10 @@ async function student(){
     app.innerHTML=`<div class="card" style="text-align:center"><div class="initial">${esc(m.name.charAt(0))}</div><h2>${esc(m.name)}</h2><span class="muted">${data.pending?'⏳ الحساب مستني الموافقة':'✅ حساب مفعل'}</span></div>
     <div class="stats"><div class="card"><b>${mine.length}</b><span class="muted">مواد مشترك فيها</span></div><div class="card"><b>${wait.length}</b><span class="muted">طلبات مستنية</span></div></div>
     <div class="card"><h2>بياناتي</h2>${info('التليفون',`<bdi>${esc(m.phone)}</bdi>`)}${info('المحافظة',esc(m.governorate||'—'))}${info('تاريخ التسجيل',esc(new Date(m.created_at).toLocaleDateString('ar-EG')))}</div>
+    <form class="card" id="cp"><h2>كلمة السر 🔐</h2><label for="old">الحالية (سيبها فاضية لو لسه ما عملتش واحدة)</label><input id="old" type="password" dir="ltr" autocomplete="current-password"><label for="nw">الجديدة (6 على الأقل)</label><input id="nw" type="password" required minlength="6" maxlength="60" dir="ltr" autocomplete="new-password"><button class="full">حفظ كلمة السر</button><p id="cpm" class="muted"></p></form>
     <div class="card"><h2>موادي</h2>${[...mine,...wait].map(x=>`<div class="info"><b>${esc(x.icon)} ${esc(x.name)}</b>${x.status==='approved'?`<button data-mine="${esc(x.id)}">دخول</button>`:'<span class="muted">⏳ مستني الموافقة</span>'}</div>`).join('')||'<p class="muted">لسه مش مشترك في أي مادة</p>'}</div>`;
-    app.querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>show(b.dataset.mine))};
+    app.querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>show(b.dataset.mine));
+    $('cp').onsubmit=async ev=>{ev.preventDefault();try{await api.changePass(t,$('old').value,$('nw').value);$('cp').reset();$('cpm').textContent='اتحفظت ✅'}catch(x){$('cpm').textContent=x.message.includes('wrong_old')?'كلمة السر الحالية غلط':'حصلت مشكلة، جرب تاني'}}};
   const join=async(id,btn)=>{btn.disabled=true;try{await api.join(t,id);view='home';await route()}catch(x){btn.disabled=false;alert('حصلت مشكلة، جرب تاني')}};
   const pay=s=>{view='pay';scrollTo(0,0);const asked=s.status==='pending';
     const msg=`السلام عليكم باشمهندس، أنا ${data.me.name} (${data.me.phone}) وعايز أشترك في مادة ${s.name} بسعر ${money(s.price)}. دي صورة التحويل:`;
@@ -386,7 +397,7 @@ async function admin(){
   const del=(t,id)=>`<button class="del" data-del="${t}" data-id="${esc(id)}">حذف</button>`;
   if(tab==='subjects') h+=`<form class="card" id="f"><h2>مادة جديدة</h2><label for="n">اسم المادة</label><input id="n" required><label for="pr">السعر بالجنيه (سيبه 0 لو مجاني)</label><input id="pr" inputmode="numeric" value="0"><label for="ic">رمز (إيموجي)</label><input id="ic" value="📘" maxlength="4"><label for="file">صورة المادة (اختياري)</label><input id="file" type="file" accept="image/*"><button class="full">إضافة</button></form>`+d.subjects.map(s=>`<div class="card"><div class="row between"><div class="row">${cover(s,'cover')}<b>${esc(s.icon)} ${esc(s.name)}</b></div>${del('subjects',s.id)}</div><label>السعر بالجنيه</label><div class="row"><input inputmode="numeric" style="width:130px" value="${Number(s.price)||0}" data-price="${esc(s.id)}"><button class="ghost" data-save-price="${esc(s.id)}">حفظ السعر</button></div><label>${s.image?'تغيير':'إضافة'} الصورة<input type="file" accept="image/*" data-img="${esc(s.id)}"></label></div>`).join('');
   if(tab==='lessons') h+=d.subjects.length?`<form class="card" id="f"><h2>إضافة محتوى</h2><label for="s">المادة</label><select id="s">${d.subjects.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><label for="k">القسم</label><select id="k">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><label for="n">العنوان</label><input id="n" required><label for="b">الشرح (اختياري)</label><textarea id="b" rows="3"></textarea><label for="file">ارفع من جهازك (حتى 50 ميجا)</label><input id="file" type="file"><label for="u">أو حط رابط (YouTube / Google Drive / أي رابط)</label><input id="u" type="url" dir="ltr"><button class="full">نشر</button></form>`+d.subjects.map(s=>{const ls=d.lessons.filter(l=>l.subject_id===s.id);return ls.length?`<h2>${esc(s.icon)} ${esc(s.name)}</h2>`+ls.map(l=>lessonCard(l,`<span class="muted">${KINDS[kindOf(l)]}</span>${wa('',`🆕 نزل جديد في ${s.name}: ${l.title}`,'📲 ابلغ الطلاب')}${del('lessons',l.id)}`)).join(''):''}).join(''):'<p class="card">ضيف مادة الأول</p>';
-  if(tab==='students') h+=`<div class="card"><div class="row between"><h2>بيانات الطلاب</h2><button id="csv" class="ghost">تحميل Excel (CSV)</button></div><table><tr><th>الاسم</th><th>التليفون</th><th>المحافظة</th><th>الحالة</th><th></th></tr>${d.students.map(s=>`<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.phone)}</td><td>${esc(s.governorate)}</td><td><button class="${s.approved?'ghost':''}" data-ok="${esc(s.id)}" data-v="${s.approved?0:1}">${s.approved?'✅ مقبول (إلغاء)':'قبول'}</button> ${s.approved?wa(s.phone,`أهلاً ${s.name} 👋\nتمت موافقة ${boss} على حسابك، تقدر تدخل المنصة دلوقتي:`):''}</td><td>${del('students',s.id)}</td></tr>`).join('')}</table></div>`;
+  if(tab==='students') h+=`<div class="card"><div class="row between"><h2>بيانات الطلاب</h2><button id="csv" class="ghost">تحميل Excel (CSV)</button></div><table><tr><th>الاسم</th><th>التليفون</th><th>المحافظة</th><th>الحالة</th><th></th></tr>${d.students.map(s=>`<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.phone)}</td><td>${esc(s.governorate)}</td><td><button class="${s.approved?'ghost':''}" data-ok="${esc(s.id)}" data-v="${s.approved?0:1}">${s.approved?'✅ مقبول (إلغاء)':'قبول'}</button> ${s.approved?wa(s.phone,`أهلاً ${s.name} 👋\nتمت موافقة ${boss} على حسابك، تقدر تدخل المنصة دلوقتي:`):''}</td><td><button class="ghost" data-pass="${esc(s.id)}">🔑 كلمة سر</button> ${del('students',s.id)}</td></tr>`).join('')}</table></div>`;
   if(tab==='joins'){const by=(a,id)=>a.find(x=>x.id===id)||{};
     const list=[...d.enrollments].sort((a,b)=>a.approved-b.approved);
     h+=list.map(e=>`<div class="card row between"><div><b>${esc(by(d.students,e.student_id).name)}</b><div class="muted">${esc(by(d.subjects,e.subject_id).name)} · ${money(by(d.subjects,e.subject_id).price)}</div></div><div class="row">${e.approved?'✅ '+wa(by(d.students,e.student_id).phone,`أهلاً ${by(d.students,e.student_id).name} 👋\nتم قبولك في مادة ${by(d.subjects,e.subject_id).name}:`):`<button data-join-ok="${esc(e.id)}">قبول</button>`}<button class="del" data-del="enrollments" data-id="${esc(e.id)}">${e.approved?'إلغاء':'رفض'}</button></div></div>`).join('')||'<p class="card muted">مفيش طلبات</p>'}
@@ -398,6 +409,10 @@ async function admin(){
   app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{try{await api.approve(b.dataset.ok,b.dataset.v==='1');route()}catch(x){alert(x.message)}});
   app.querySelectorAll('[data-join-ok]').forEach(b=>b.onclick=async()=>{try{await api.approveJoin(b.dataset.joinOk);route()}catch(x){alert(x.message)}});
   app.querySelectorAll('[data-save-price]').forEach(b=>b.onclick=async()=>{try{await api.setPrice(b.dataset.savePrice,toNum(app.querySelector(`[data-price="${b.dataset.savePrice}"]`).value));b.textContent='اتحفظ ✅'}catch(x){alert('مشكلة: '+x.message)}});
+  app.querySelectorAll('[data-pass]').forEach(b=>b.onclick=async()=>{const st=d.students.find(x=>x.id===b.dataset.pass), nw=String(Math.floor(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000));
+    if(!confirm(`تعمل كلمة سر جديدة لـ ${st.name}؟`)) return;
+    try{await api.setPass(st.id,nw);
+      b.outerHTML=`<b dir="ltr">${nw}</b> ${wa(st.phone,`أهلاً ${st.name}\nكلمة السر الجديدة: ${nw}\nادخل برقم تليفونك، وغيرها من ☰ صفحتي.`,'📲 ابعتها')}`}catch(x){alert('مشكلة: '+x.message)}});
   app.querySelectorAll('[data-img]').forEach(i=>i.onchange=async()=>{if(!i.files[0])return;i.disabled=true;
     try{const old=d.subjects.find(x=>x.id===i.dataset.img).image;await api.setImage(i.dataset.img,await api.upload(await shrink(i.files[0])));await api.removeFiles([old]);route()}catch(x){i.disabled=false;alert('مشكلة: '+x.message)}});
   if($('csv')) $('csv').onclick=()=>{const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
