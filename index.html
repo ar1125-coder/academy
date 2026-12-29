@@ -93,6 +93,10 @@ main{padding-bottom:96px}#toast{bottom:88px}
 .unit .num{flex:none;width:42px;height:42px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
 .unit small{display:block;color:var(--mute);font-weight:400}.kindh{margin:18px 0 8px}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--brand)}
+.qimg{display:block;max-width:100%;border-radius:12px;margin-top:8px;background:#fff}
+.clock{position:sticky;top:8px;z-index:4;background:var(--brand);color:#fff;border-radius:12px;padding:8px;text-align:center;font-weight:800;font-size:1.15rem}
+.lead{display:flex;gap:12px;align-items:center}.lead.me{border:2px solid var(--brand)}.lead .medal{font-size:1.5rem;width:40px;text-align:center}
+.unit.locked{opacity:.55}.unit.locked .num{background:var(--mute)}
 @media(prefers-reduced-motion:reduce){.course{animation:none;transition:none}}
 </style>
 </head>
@@ -162,14 +166,19 @@ const api = DEMO ? {
   async login(phone,pass){const s=demoDB().students.find(x=>x.phone===phone&&x.pass===pass);return s?s.token:null},
   async changePass(t,old,nw){const d=demoDB();const s=d.students.find(x=>x.token===t);if(s.pass&&s.pass!==old) throw new Error('wrong_old');s.pass=nw;save(d)},
   async setPass(id,nw){const d=demoDB();const s=d.students.find(x=>x.id===id);s.pass=nw;s.token=uid();save(d)},
-  async content(t){const d=demoDB();const me=d.students.find(s=>s.token===t);if(!me) return null;if(!me.approved) return {pending:true,me};
+  async content(t){const d=demoDB();const open_=(sid,u)=>{if(!u)return true;const list=(d.units||[]);const i=list.findIndex(x=>x.id===u);if(i<0)return true;
+      return !list.slice(0,i).filter(x=>x.subject_id===list[i].subject_id).some(x=>(d.quizzes||[]).some(q=>q.unit_id===x.id&&!passed((d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===sid))))};const me=d.students.find(s=>s.token===t);if(!me) return null;if(!me.approved) return {pending:true,me};
     const st=id=>{const e=(d.enrollments||[]).find(e=>e.student_id===me.id&&e.subject_id===id);return e?(e.approved?'approved':'pending'):'none'};
-    return {me,subjects:d.subjects.map(s=>({...s,status:st(s.id),lesson_count:d.lessons.filter(l=>l.subject_id===s.id).length})),lessons:d.lessons.filter(l=>st(l.subject_id)==='approved'),units:(d.units||[]).filter(u=>st(u.subject_id)==='approved'),news:[...(d.announcements||[])].reverse().slice(0,10),
-      quizzes:(d.quizzes||[]).filter(q=>st(q.subject_id)==='approved').map(q=>({...q,questions:q.questions.map(({a,...x})=>x),result:(d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id)||null}))}},
+    return {me,subjects:d.subjects.map(s=>({...s,status:st(s.id),lesson_count:d.lessons.filter(l=>l.subject_id===s.id).length})),lessons:d.lessons.filter(l=>st(l.subject_id)==='approved'&&open_(me.id,l.unit_id)),leaders:(()=>{const out=[];d.subjects.filter(x=>st(x.id)==='approved').forEach(x=>{const m={};(d.quiz_results||[]).forEach(r=>{const q=(d.quizzes||[]).find(q=>q.id===r.quiz_id);if(!q||q.subject_id!==x.id)return;const stu=d.students.find(y=>y.id===r.student_id);if(!stu)return;m[stu.id]=m[stu.id]||{subject_id:x.id,name:stu.name,score:0,total:0,me:stu.id===me.id};m[stu.id].score+=r.score;m[stu.id].total+=r.total});
+        const a=Object.values(m).sort((p,q)=>q.score-p.score);a.forEach(y=>y.rank=a.findIndex(z=>z.score===y.score)+1);out.push(...a.filter(y=>y.rank<=10||y.me))});return out})(),units:(d.units||[]).filter(u=>st(u.subject_id)==='approved').map(u=>({...u,locked:!open_(me.id,u.id)})),news:[...(d.announcements||[])].reverse().slice(0,10),
+      quizzes:(d.quizzes||[]).filter(q=>st(q.subject_id)==='approved'&&open_(me.id,q.unit_id)).map(q=>({...q,count:q.questions.length,questions:q.minutes&&!passed((d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id))?[]:q.questions.map(({a,...x})=>x),result:(d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id)||null}))}},
+  async startQuiz(t,qid){const d=demoDB();const me=d.students.find(s=>s.token===t),q=d.quizzes.find(x=>x.id===qid);d.quiz_starts=d.quiz_starts||{};const k=qid+me.id;d.quiz_starts[k]=d.quiz_starts[k]||Date.now();save(d);
+    return {left:Math.max(0,Math.floor(q.minutes*60-(Date.now()-d.quiz_starts[k])/1000)),questions:q.questions.map(({a,...x})=>x)}},
   async markView(t,uid_){const d=demoDB();const me=d.students.find(s=>s.token===t);d.unit_views=d.unit_views||[];if(!d.unit_views.some(v=>v.unit_id===uid_&&v.student_id===me.id)) d.unit_views.push({id:uid(),unit_id:uid_,student_id:me.id});save(d)},
   async setUnit(table,id,unit){const d=demoDB();d[table].find(x=>x.id===id).unit_id=unit;save(d)},
   async submitQuiz(t,qid,ans){const d=demoDB();const me=d.students.find(s=>s.token===t),q=d.quizzes.find(x=>x.id===qid);const wrong=q.questions.map((x,i)=>x.a===ans[i]?null:i).filter(i=>i!==null);
-    d.quiz_results=d.quiz_results||[];if(!d.quiz_results.some(r=>r.quiz_id===qid&&r.student_id===me.id)) d.quiz_results.push({id:uid(),quiz_id:qid,student_id:me.id,score:q.questions.length-wrong.length,total:q.questions.length,wrong});save(d)},
+    d.quiz_results=d.quiz_results||[];const res={quiz_id:qid,student_id:me.id,score:q.questions.length-wrong.length,total:q.questions.length,wrong};const old=d.quiz_results.find(r=>r.quiz_id===qid&&r.student_id===me.id);
+    if(!old) d.quiz_results.push({id:uid(),...res,attempts:1});else if(!passed(old)&&(old.attempts||1)<3) Object.assign(old,res,{attempts:(old.attempts||1)+1});if(d.quiz_starts) delete d.quiz_starts[qid+me.id];save(d)},
   async join(t,sid){const d=demoDB();const me=d.students.find(s=>s.token===t);d.enrollments=d.enrollments||[];if(!d.enrollments.some(e=>e.student_id===me.id&&e.subject_id===sid)) d.enrollments.push({id:uid(),student_id:me.id,subject_id:sid,approved:false});save(d)},
   async approveJoin(id){const d=demoDB();d.enrollments.find(e=>e.id===id).approved=true;save(d)},
   async isAdmin(){return true},
@@ -189,6 +198,7 @@ const api = DEMO ? {
   async changePass(t,old,nw){check(await sb.rpc('change_password',{p_token:t,p_old:old,p_new:nw}))},
   async setPass(id,nw){check(await sb.rpc('admin_set_password',{p_id:id,p_new:nw}))},
   async content(t){return check(await sb.rpc('get_content',{p_token:t}))},
+  async startQuiz(t,q){return check(await sb.rpc('start_quiz',{p_token:t,p_quiz:q}))},
   async markView(t,u){check(await sb.rpc('mark_view',{p_token:t,p_unit:u}))},
   async setUnit(table,id,unit){check(await sb.from(table).update({unit_id:unit}).eq('id',id))},
   async submitQuiz(t,qid,ans){check(await sb.rpc('submit_quiz',{p_token:t,p_quiz:qid,p_answers:ans}))},
@@ -265,7 +275,7 @@ function media(l){const u=safeUrl(l.url);if(!u) return '';const k=kindOf(l);
   return `<p><a href="${esc(u)}" target="_blank" rel="noopener" ${u.startsWith('data:')?'download':''}>${k==='file'?'📄 افتح / حمّل الملف':'🔗 افتح الرابط'}</a></p>`}
 const shrink=file=>new Promise((ok,no)=>{const img=new Image(),src=URL.createObjectURL(file);
   img.onload=()=>{const k=Math.min(1,800/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>ok(new File([b],'cover.jpg',{type:'image/jpeg'})),'image/jpeg',.82)};
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>ok(new File([b],'cover.jpg',{type:'image/jpeg'})),'image/jpeg',.82)};
   img.onerror=()=>no(new Error('الصورة دي مش مدعومة'));img.src=src});
 const THEMES=[
   [/math|رياض|calc|algebra|جبر|تفاضل|إحصا|statis/i,'#1d4ed8','#7c3aed',['∑','π','∫','√x']],
@@ -286,6 +296,10 @@ const lessonCard=(l,extra='')=>`<article class="card"><div class="row between"><
 const money = p => Number(p)>0 ? `${Number(p)} جنيه` : 'مجاناً';
 const toNum = v => { const n=Number(String(v).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||0); if(!Number.isInteger(n)||n<0||n>1000000) throw new Error('اكتب السعر رقم صحيح'); return n };
 let payInfo='';
+
+const passed = r => !!r && r.score*2>=r.total; // النجاح: نص الدرجة على الأقل
+const TRIES=3;
+const usedUp = r => !!r && !passed(r) && (r.attempts||1)>=TRIES;
 
 // ---------- الإشعارات ----------
 const noteKey = me => 'notes_'+me.phone;
@@ -328,6 +342,10 @@ async function watch(){
 }
 setInterval(watch,45000);
 document.addEventListener('visibilitychange',watch);
+
+const running={}; // اختبارات بوقت شغالة دلوقتي
+const qImg=x=>safeUrl(x.img)?`<img class="qimg" src="${esc(x.img)}" alt="صورة السؤال">`:'';
+setInterval(()=>document.querySelectorAll('[data-clock]').forEach(c=>{const r=running[c.dataset.clock];if(!r)return;const s=Math.max(0,Math.ceil((r.end-Date.now())/1000));c.textContent=`⏱️ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}),500);
 
 let view='home';
 async function student(){
@@ -385,22 +403,47 @@ async function student(){
       const sub=data.subjects.find(x=>x.id===c.dataset.id), w=c.querySelector('[data-wait]');
       if(w){if(Number(sub.price)>0) w.onclick=()=>pay(sub); else w.disabled=true}
       if(j) j.onclick=()=>Number(sub.price)>0?pay(sub):join(sub.id,j)})};
-  const open=s=>{const ls=data.lessons.filter(l=>l.subject_id===s.id), units=(data.units||[]).filter(u=>u.subject_id===s.id);
+  const open=s=>{let ls, units; const sync=()=>{ls=data.lessons.filter(l=>l.subject_id===s.id);units=(data.units||[]).filter(u=>u.subject_id===s.id)}; sync();
     const qsOf=id=>(data.quizzes||[]).filter(q=>q.subject_id===s.id&&(q.unit_id||null)===id), lsOf=id=>ls.filter(l=>(l.unit_id||null)===id);
-    const quizCard=q=>q.result?`<article class="card"><h2>${esc(q.title)}</h2><p><b>درجتك: ${Number(q.result.score)} من ${Number(q.result.total)}</b></p>${q.result.wrong.length?`<p class="muted">راجع الأسئلة:</p>${q.result.wrong.map(i=>`<p>❌ ${esc(q.questions[i]?.q)}</p>`).join('')}`:'<p>ممتاز، كله صح 🎉</p>'}</article>`
-      :`<form class="card" data-quiz="${esc(q.id)}"><h2>${esc(q.title)}</h2><p class="muted">ليك محاولة واحدة بس</p>${q.questions.map((x,i)=>`<p style="margin-top:14px"><b>${i+1}. ${esc(x.q)}</b></p>${x.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}-${esc(q.id)}" value="${j}" required> ${esc(o)}</label>`).join('')}`).join('')}<button class="full">سلّم الإجابات</button></form>`;
-const head=`${art(s,'banner-art',`<h2>${esc(s.name)}</h2>`)}`;
-    const list=()=>{const rows=units.map((u,i)=>[u.id,u.title,i+1]); if(lsOf(null).length||qsOf(null).length) rows.push([null,'محتوى عام','★']);
-      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المواد</button></div>${head}${rows.map(([id,title,n])=>`<button class="unit card" data-u="${esc(id||'')}"><span class="num">${n}</span><span><b>${esc(title)}</b><small>${lsOf(id).length} محتوى · ${qsOf(id).length} اختبار</small></span></button>`).join('')||'<p class="card muted">لسه مفيش محاضرات</p>'}`;
-      $('back').onclick=()=>show('home'); app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const id=b.dataset.u||null;if(id) api.markView(t,id).catch(console.error);scrollTo(0,0);lecture(id)})};
-    const lecture=id=>{const u=units.find(x=>x.id===id), qs=qsOf(id);
-      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المحاضرات</button></div><h2>${esc(u?u.title:'محتوى عام')}</h2>${Object.entries(KINDS).map(([k,label])=>{const x=lsOf(id).filter(l=>kindOf(l)===k);return x.length?`<h3 class="kindh">${label}</h3>${x.map(l=>lessonCard(l)).join('')}`:''}).join('')}${qs.length?`<h3 class="kindh">📝 الاختبار</h3>${qs.map(quizCard).join('')}`:''}${lsOf(id).length||qs.length?'':'<p class="card muted">لسه مفيش حاجة هنا</p>'}`;
+    const paper=(q,qs_)=>qs_.map((x,i)=>`<p style="margin-top:14px"><b>${i+1}. ${esc(x.q)}</b></p>${qImg(x)}${x.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}-${esc(q.id)}" value="${j}" ${running[q.id]?.picks[i]===j?'checked':''} ${q.minutes?'':'required'}> ${esc(o)}</label>`).join('')}`).join('');
+    const quizCard=q=>{
+      const failed=q.result&&!passed(q.result);
+      if(usedUp(q.result)) return `<div class="card"><h2>${esc(q.title)} 🔒</h2><p>خلصت الـ ${TRIES} محاولات. آخر درجة: <b>${Number(q.result.score)} من ${Number(q.result.total)}</b></p><p class="muted">المهندس بس اللي يقدر يفتحلك الاختبار تاني.</p><p><a class="wa" target="_blank" rel="noopener" href="https://wa.me/201109265540?text=${encodeURIComponent(`السلام عليكم باشمهندس، أنا ${data.me.name} (${data.me.phone}) خلصت محاولات اختبار "${q.title}" في مادة ${s.name}، ممكن تفتحهولي؟`)}">📲 اطلب من المهندس</a></p></div>`;
+      if(q.result&&!failed) return `<article class="card"><h2>${esc(q.title)}</h2><p><b>درجتك: ${Number(q.result.score)} من ${Number(q.result.total)}</b></p>${q.result.wrong.length?`<p class="muted">راجع الأسئلة:</p>${q.result.wrong.map(i=>`<p>❌ ${esc(q.questions[i]?.q)}</p>${q.questions[i]?qImg(q.questions[i]):''}`).join('')}`:'<p>ممتاز، كله صح 🎉</p>'}</article>`;
+      const r=running[q.id];
+      const note=failed&&!r?`<div class="card newsbox">❌ درجتك: ${Number(q.result.score)} من ${Number(q.result.total)}. لازم تجيب نص الدرجة على الأقل عشان المحاضرة اللي بعدها تفتح. فاضلك ${TRIES-(q.result.attempts||1)} محاولة. ذاكر وأعد الاختبار 💪${q.result.wrong.length?`<br>الأسئلة الغلط: ${q.result.wrong.map(i=>Number(i)+1).join('، ')}`:''}</div>`:'';
+      if(q.minutes&&!r) return note+`<div class="card"><h2>${esc(q.title)}</h2><p class="muted">${Number(q.count)} سؤال · الوقت ${Number(q.minutes)} دقيقة · <br>ليك 3 محاولات<br>الوقت بيبدأ أول ما تدوس، ومش بيقف.</p><button class="full" data-start="${esc(q.id)}">ابدأ الاختبار</button></div>`;
+      return note+`<form class="card" data-quiz="${esc(q.id)}"><h2>${esc(q.title)}</h2>${r?`<div class="clock" data-clock="${esc(q.id)}">⏱️</div>`:'<p class="muted">لازم نص الدرجة على الأقل عشان تنجح · ليك 3 محاولات</p>'}${paper(q,r?r.questions:q.questions)}<button class="full">سلّم الإجابات</button></form>`};
+    const head=`${art(s,'banner-art',`<h2>${esc(s.name)}</h2>`)}`;
+    const list=()=>{sync();const rows=units.map((u,i)=>[u.id,u.title,i+1,u.locked]); if(lsOf(null).length||qsOf(null).length) rows.push([null,'محتوى عام','★']);
+      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المواد</button></div>${head}${rows.map(([id,title,n,locked])=>`<button class="unit card ${locked?'locked':''}" data-u="${esc(id||'')}"><span class="num">${locked?'🔒':n}</span><span><b>${esc(title)}</b><small>${locked?'انجح في اختبار المحاضرة اللي قبلها':`${lsOf(id).length} محتوى · ${qsOf(id).length} اختبار`}</small></span></button>`).join('')||'<p class="card muted">لسه مفيش محاضرات</p>'}`;
+      app.querySelector('.row').insertAdjacentHTML('beforeend','<button id="lead">🏆 لوحة الأوائل</button>'); $('lead').onclick=()=>{scrollTo(0,0);board()};
+      $('back').onclick=()=>show('home'); app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const id=b.dataset.u||null;if(units.find(x=>x.id===id)?.locked) return alert('المحاضرة دي مقفولة 🔒 لازم تنجح في اختبار المحاضرة اللي قبلها الأول');if(id) api.markView(t,id).catch(console.error);scrollTo(0,0);lecture(id)})};
+    const board=()=>{const rows=(data.leaders||[]).filter(x=>x.subject_id===s.id);
+      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ المحاضرات</button></div><h2>🏆 أوائل ${esc(s.name)}</h2>${rows.map(x=>`<div class="card lead ${x.me?'me':''}"><span class="medal">${['🥇','🥈','🥉'][x.rank-1]||Number(x.rank)}</span><div><b>${esc(x.name)}${x.me?' (أنت)':''}</b><div class="muted">${Number(x.score)} من ${Number(x.total)} درجة</div></div></div>`).join('')||'<p class="card muted">لسه محدش حل اختبارات. كن أول واحد 💪</p>'}<p class="muted">الترتيب بمجموع الدرجات في كل اختبارات المادة.</p>`;
+      $('back').onclick=list};
+    const lecture=id=>{sync();const u=units.find(x=>x.id===id), qs=qsOf(id);
+      if(u?.locked) return list();
+      app.innerHTML=`<div data-lecture="${esc(id||'')}"></div><div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المحاضرات</button></div><h2>${esc(u?u.title:'محتوى عام')}</h2>${Object.entries(KINDS).map(([k,label])=>{const x=lsOf(id).filter(l=>kindOf(l)===k);return x.length?`<h3 class="kindh">${label}</h3>${x.map(l=>lessonCard(l)).join('')}`:''}).join('')}${qs.length?`<h3 class="kindh">📝 الاختبار</h3>${qs.map(quizCard).join('')}`:''}${lsOf(id).length||qs.length?'':'<p class="card muted">لسه مفيش حاجة هنا</p>'}`;
       $('back').onclick=list;
-      app.querySelectorAll('[data-quiz]').forEach(f=>f.onsubmit=async ev=>{ev.preventDefault();const q=qs.find(x=>x.id===f.dataset.quiz);
-        if(!confirm('تسلّم الإجابات؟ مش هتقدر تعدلها بعد كده'))return;const btn=f.querySelector('button.full');btn.disabled=true;
-        try{await api.submitQuiz(t,q.id,q.questions.map((x,i)=>Number(new FormData(f).get(`q${i}-${q.id}`))));
-          data.quizzes=(await api.content(t)).quizzes;lecture(id)}
-        catch(x){btn.disabled=false;alert('حصلت مشكلة، جرب تاني')}})};
+      const redraw=async()=>{Object.assign(data,await api.content(t));
+        if(app.querySelector('[data-lecture]')?.dataset.lecture===(id||'')) lecture(id)};
+      app.querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{const q=qs.find(x=>x.id===b.dataset.start);b.disabled=true;
+        try{const st=await api.startQuiz(t,q.id), r=running[q.id]={end:Date.now()+Number(st.left)*1000,questions:st.questions,picks:store.get('picks_'+q.id,[])};
+          const send=async()=>{if(running[q.id]!==r)return;
+            try{await api.submitQuiz(t,q.id,r.questions.map((x,i)=>r.picks[i]??-1));clearTimeout(r.timer);delete running[q.id];store.del('picks_'+q.id);
+              Object.assign(data,await api.content(t));r.done?.()}
+            catch(x){console.error(x);r.timer=setTimeout(send,5000)}};
+          r.send=send;r.timer=setTimeout(send,Number(st.left)*1000);r.done=()=>{const f=document.querySelector(`[data-quiz="${q.id}"]`);if(f){r.after?.()}};r.after=()=>lecture(id);lecture(id)}
+        catch(x){b.disabled=false;alert('حصلت مشكلة، جرب تاني')}});
+      app.querySelectorAll('[data-quiz]').forEach(f=>{const q=qs.find(x=>x.id===f.dataset.quiz), r=running[q.id];
+        const picked=()=>(r?r.questions:q.questions).map((x,i)=>{const v=new FormData(f).get(`q${i}-${q.id}`);return v===null?-1:Number(v)});
+        if(r){r.after=()=>lecture(id);f.onchange=()=>{r.picks=picked().map(v=>v<0?null:v);store.set('picks_'+q.id,r.picks)}}
+        f.onsubmit=async ev=>{ev.preventDefault();
+          if(!confirm('تسلّم الإجابات؟ مش هتقدر تعدلها بعد كده'))return;const btn=f.querySelector('button.full');btn.disabled=true;
+          if(r){r.picks=picked().map(v=>v<0?null:v);clearTimeout(r.timer);return r.send()}
+          try{await api.submitQuiz(t,q.id,picked());await redraw()}
+          catch(x){btn.disabled=false;alert('حصلت مشكلة، جرب تاني')}}})};
     list()};
   show(view);
   toast(fresh,()=>$('bell').click());
@@ -424,7 +467,7 @@ async function admin(){
   const d=await api.adminData(); header(d.settings);
   const site=location.origin+location.pathname, boss=d.settings.teacher_name||'المهندس';
   const wa=(phone,text,label='📲 واتساب')=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${phone?'2'+String(phone).replace(/\D/g,''):''}?text=${encodeURIComponent(text+'\n'+site)}">${label}</a>`;
-  const tabs=[['subjects','المواد'],['lessons','المحاضرات'],['students',`الطلاب (${d.students.length})${d.students.some(s=>!s.approved)?' 🔔':''}`],['joins',`طلبات المواد${d.enrollments.some(e=>!e.approved)?' 🔔':''}`],['quiz','📝 الاختبارات'],['stats','📊 الإحصائيات'],['news','📢 الإعلانات'],['settings','الإعدادات']];
+  const tabs=[['subjects','المواد'],['lessons','المحاضرات'],['students',`الطلاب (${d.students.length})${d.students.some(s=>!s.approved)?' 🔔':''}`],['joins',`طلبات المواد${d.enrollments.some(e=>!e.approved)?' 🔔':''}`],['quiz',`📝 الاختبارات${(d.quiz_results||[]).some(usedUp)?' 🔒':''}`],['stats','📊 الإحصائيات'],['news','📢 الإعلانات'],['settings','الإعدادات']];
   let h=`<div class="tabs">${tabs.map(([k,v])=>`<button class="${k===tab?'':'ghost'}" data-tab="${k}">${v}</button>`).join('')}</div>`;
   const del=(t,id)=>`<button class="del" data-del="${t}" data-id="${esc(id)}">حذف</button>`;
   if(tab==='subjects') h+=`<form class="card" id="f"><h2>مادة جديدة</h2><label for="n">اسم المادة</label><input id="n" required><label for="pr">السعر بالجنيه (سيبه 0 لو مجاني)</label><input id="pr" inputmode="numeric" value="0"><label for="ic">رمز (إيموجي)</label><input id="ic" value="📘" maxlength="4"><label for="file">صورة المادة (اختياري)</label><input id="file" type="file" accept="image/*"><button class="full">إضافة</button></form>`+d.subjects.map(s=>`<div class="card"><div class="row between"><div class="row">${cover(s,'cover')}<b>${esc(s.icon)} ${esc(s.name)}</b></div>${del('subjects',s.id)}</div><label>السعر بالجنيه</label><div class="row"><input inputmode="numeric" style="width:130px" value="${Number(s.price)||0}" data-price="${esc(s.id)}"><button class="ghost" data-save-price="${esc(s.id)}">حفظ السعر</button></div><label>${s.image?'تغيير':'إضافة'} الصورة<input type="file" accept="image/*" data-img="${esc(s.id)}"></label></div>`).join('');
@@ -449,21 +492,23 @@ async function admin(){
     h+=`<div class="card"><label for="ss">إحصائيات مادة</label><select id="ss">${subOpts}</select></div>
     <div class="stats"><div class="card"><b>${studs.length}</b><span class="muted">طالب مشترك</span></div><div class="card"><b>${avg(res)}</b><span class="muted">متوسط الاختبارات</span></div></div>
     <h2 class="kindh">👀 فتح المحاضرات</h2>${us.map(u=>block(u.title,new Set(views.filter(v=>v.unit_id===u.id).map(v=>v.student_id)),'فتحها')).join('')||'<p class="card muted">لسه مفيش محاضرات</p>'}
-    <h2 class="kindh">📝 الاختبارات</h2>${qz.map(q=>{const rs=res.filter(r=>r.quiz_id===q.id);return block(`${q.title} · المتوسط ${avg(rs)}`,new Set(rs.map(r=>r.student_id)),'حلّه')}).join('')||'<p class="card muted">لسه مفيش اختبارات</p>'}
-    <div class="card"><h2>الطلاب</h2><table><tr><th>الطالب</th><th>محاضرات فتحها</th><th>متوسطه</th></tr>${studs.map(x=>`<tr><td>${esc(x.name)}</td><td>${views.filter(v=>v.student_id===x.id).length} / ${us.length}</td><td>${avg(res.filter(r=>r.student_id===x.id))}</td></tr>`).join('')}</table></div>`}}
+    <h2 class="kindh">📝 الاختبارات</h2>${qz.map(q=>{const rs=res.filter(r=>r.quiz_id===q.id);return block(`${q.title} · المتوسط ${avg(rs)} · نجح ${rs.filter(passed).length}`,new Set(rs.map(r=>r.student_id)),'حلّه')}).join('')||'<p class="card muted">لسه مفيش اختبارات</p>'}
+    <div class="card"><div class="row between"><h2>الطلاب</h2><button class="ghost" id="grades">تحميل الدرجات Excel</button></div><table><tr><th>الطالب</th><th>محاضرات فتحها</th><th>متوسطه</th></tr>${studs.map(x=>`<tr><td>${esc(x.name)}</td><td>${views.filter(v=>v.student_id===x.id).length} / ${us.length}</td><td>${avg(res.filter(r=>r.student_id===x.id))}</td></tr>`).join('')}</table></div>`}}
   if(tab==='students') h+=`<div class="card"><div class="row between"><h2>بيانات الطلاب</h2><button id="csv" class="ghost">تحميل Excel (CSV)</button></div><table><tr><th>الاسم</th><th>التليفون</th><th>المحافظة</th><th>الحالة</th><th></th></tr>${d.students.map(s=>`<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.phone)}</td><td>${esc(s.governorate)}</td><td><button class="${s.approved?'ghost':''}" data-ok="${esc(s.id)}" data-v="${s.approved?0:1}">${s.approved?'✅ مقبول (إلغاء)':'قبول'}</button> ${s.approved?wa(s.phone,`أهلاً ${s.name} 👋\nتمت موافقة ${boss} على حسابك، تقدر تدخل المنصة دلوقتي:`):''}</td><td><button class="ghost" data-pass="${esc(s.id)}">🔑 كلمة سر</button> ${del('students',s.id)}</td></tr>`).join('')}</table></div>`;
   if(tab==='joins'){const by=(a,id)=>a.find(x=>x.id===id)||{};
     const list=[...d.enrollments].sort((a,b)=>a.approved-b.approved);
     h+=list.map(e=>`<div class="card row between"><div><b>${esc(by(d.students,e.student_id).name)}</b><div class="muted">${esc(by(d.subjects,e.subject_id).name)} · ${money(by(d.subjects,e.subject_id).price)}</div></div><div class="row">${e.approved?'✅ '+wa(by(d.students,e.student_id).phone,`أهلاً ${by(d.students,e.student_id).name} 👋\nتم قبولك في مادة ${by(d.subjects,e.subject_id).name}:`):`<button data-join-ok="${esc(e.id)}">قبول</button>`}<button class="del" data-del="enrollments" data-id="${esc(e.id)}">${e.approved?'إلغاء':'رفض'}</button></div></div>`).join('')||'<p class="card muted">مفيش طلبات</p>'}
   if(tab==='news') h+=`<form class="card" id="nf"><h2>إعلان لكل الطلبة</h2><textarea id="nb" rows="3" required maxlength="1000" placeholder="مثال: الحصة اتأجلت ليوم الخميس"></textarea><button class="full">انشر الإعلان</button></form>`+(d.announcements||[]).map(a=>`<div class="card"><p class="newsbox" style="padding-right:10px">${esc(a.body)}</p><div class="row">${wa('',`📢 ${a.body}`,'📲 ابعته واتساب')}${del('announcements',a.id)}</div></div>`).join('');
-  if(tab==='quiz') h+=d.subjects.length?`<form class="card" id="qf"><h2>اختبار جديد</h2><label for="qs">المادة</label><select id="qs">${subOpts}</select><label for="qu">المحاضرة</label><select id="qu">${unitOpts(sel)}</select><label for="qt">عنوان الاختبار</label><input id="qt" maxlength="120"><div id="qlist"></div>
-    <label for="qq">السؤال</label><textarea id="qq" rows="2"></textarea>${[0,1,2,3].map(i=>`<label for="o${i}">اختيار ${i+1}${i>1?' (اختياري)':''}</label><input id="o${i}">`).join('')}<label for="qa">الإجابة الصح</label><select id="qa">${[0,1,2,3].map(i=>`<option value="${i}">اختيار ${i+1}</option>`).join('')}</select>
+  if(tab==='quiz'){const stuck=(d.quiz_results||[]).filter(usedUp);
+    if(stuck.length) h+=`<div class="card newsbox"><h2>🔒 طلاب مقفول عليهم (${stuck.length})</h2>${stuck.map(r=>{const st=d.students.find(x=>x.id===r.student_id)||{}, q=(d.quizzes||[]).find(x=>x.id===r.quiz_id)||{};return `<div class="info"><span><b>${esc(st.name)}</b><br><span class="muted">${esc(q.title)} · ${esc((d.subjects.find(x=>x.id===q.subject_id)||{}).name)} · ${Number(r.score)} / ${Number(r.total)}</span></span><button data-del="quiz_results" data-id="${esc(r.id)}">🔓 افتح له</button></div>`}).join('')}</div>`}
+  if(tab==='quiz') h+=d.subjects.length?`<form class="card" id="qf"><h2>اختبار جديد</h2><label for="qs">المادة</label><select id="qs">${subOpts}</select><label for="qu">المحاضرة</label><select id="qu">${unitOpts(sel)}</select><label for="qt">عنوان الاختبار</label><input id="qt" maxlength="120"><label for="qm">وقت الاختبار بالدقايق (سيبه 0 من غير وقت)</label><input id="qm" inputmode="numeric" value="0"><div id="qlist"></div>
+    <label for="qq">السؤال</label><textarea id="qq" rows="2"></textarea><label for="qi">صورة للسؤال (اختياري)</label><input id="qi" type="file" accept="image/*">${[0,1,2,3].map(i=>`<label for="o${i}">اختيار ${i+1}${i>1?' (اختياري)':''}</label><input id="o${i}">`).join('')}<label for="qa">الإجابة الصح</label><select id="qa">${[0,1,2,3].map(i=>`<option value="${i}">اختيار ${i+1}</option>`).join('')}</select>
     <button type="button" class="ghost full" id="qadd">➕ ضيف السؤال</button><button class="full">نشر الاختبار</button></form>`+(d.quizzes||[]).map(q=>{const rs=(d.quiz_results||[]).filter(r=>r.quiz_id===q.id);
-      return `<div class="card"><div class="row between"><h2>${esc(q.title)}</h2>${del('quizzes',q.id)}</div><p class="muted">${esc((d.subjects.find(s=>s.id===q.subject_id)||{}).name)} · ${q.questions.length} سؤال · حلّه ${rs.length}</p>${rs.map(r=>`<div class="info"><b>${esc((d.students.find(s=>s.id===r.student_id)||{}).name)}</b><span>${Number(r.score)} / ${Number(r.total)} <button class="del" data-del="quiz_results" data-id="${esc(r.id)}">إعادة المحاولة</button></span></div>`).join('')}</div>`}).join(''):'<p class="card">ضيف مادة الأول</p>';
+      return `<div class="card"><div class="row between"><h2>${esc(q.title)}</h2>${del('quizzes',q.id)}</div><p class="muted">${esc((d.subjects.find(s=>s.id===q.subject_id)||{}).name)} · ${q.questions.length} سؤال · ${q.minutes?q.minutes+' دقيقة':'من غير وقت'} · حلّه ${rs.length}</p>${rs.map(r=>`<div class="info"><b>${esc((d.students.find(s=>s.id===r.student_id)||{}).name)}</b><span>${Number(r.score)} / ${Number(r.total)} · محاولة ${r.attempts||1} ${usedUp(r)?'🔒':''} <button class="del" data-del="quiz_results" data-id="${esc(r.id)}">${usedUp(r)?'🔓 افتح له':'إعادة المحاولات'}</button></span></div>`).join('')}</div>`}).join(''):'<p class="card">ضيف مادة الأول</p>';
   if(tab==='settings') h+=`<form class="card" id="f"><h2>شكل الموقع</h2><label for="n">اسم الموقع</label><input id="n" required value="${esc(d.settings.site_name)}"><label for="t">اسمك</label><input id="t" value="${esc(d.settings.teacher_name)}"><label for="pay">بيانات الدفع اللي هتظهر للطالب</label><textarea id="pay" rows="3" placeholder="مثال: فودافون كاش: 010xxxxxxxx">${esc(d.settings.pay_info||'')}</textarea><label for="file">صورتك</label><input id="file" type="file" accept="image/*"><button class="full">حفظ</button></form>`;
   app.innerHTML=h;
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;route()});
-  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('متأكد من الحذف؟'))return;try{const gone=b.dataset.del==='lessons'?d.lessons.filter(l=>l.id===b.dataset.id):b.dataset.del==='subjects'?[...d.lessons.filter(l=>l.subject_id===b.dataset.id),...d.subjects.filter(x=>x.id===b.dataset.id)]:[];
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm(b.dataset.del==='quiz_results'?'تفتح للطالب 3 محاولات من جديد؟':'متأكد من الحذف؟'))return;try{const gone=b.dataset.del==='lessons'?d.lessons.filter(l=>l.id===b.dataset.id):b.dataset.del==='subjects'?[...d.lessons.filter(l=>l.subject_id===b.dataset.id),...d.subjects.filter(x=>x.id===b.dataset.id)]:b.dataset.del==='quizzes'?(d.quizzes||[]).filter(q=>q.id===b.dataset.id).flatMap(q=>q.questions.map(x=>({url:x.img}))):[];
     await api.remove(b.dataset.del,b.dataset.id);await api.removeFiles(gone.flatMap(x=>[x.url,x.image]));route()}catch(x){alert(x.message)}});
   app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{try{await api.approve(b.dataset.ok,b.dataset.v==='1');route()}catch(x){alert(x.message)}});
   app.querySelectorAll('[data-join-ok]').forEach(b=>b.onclick=async()=>{try{await api.approveJoin(b.dataset.joinOk);route()}catch(x){alert(x.message)}});
@@ -473,17 +518,24 @@ async function admin(){
     try{await api.setPass(st.id,nw);
       b.outerHTML=`<b dir="ltr">${nw}</b> ${wa(st.phone,`أهلاً ${st.name}\nكلمة السر الجديدة: ${nw}\nادخل برقم تليفونك، وغيرها من ☰ صفحتي.`,'📲 ابعتها')}`}catch(x){alert('مشكلة: '+x.message)}});
   if($('nf')) $('nf').onsubmit=async ev=>{ev.preventDefault();const body=$('nb').value.trim();if(!body)return;try{await api.add('announcements',{body,created_at:new Date().toISOString()});route()}catch(x){alert('مشكلة: '+x.message)}};
-  if($('qf')){const list=()=>$('qlist').innerHTML=draft.map((x,i)=>`<div class="info"><span>${i+1}. ${esc(x.q)}</span><button type="button" class="del" data-rm="${i}">شيل</button></div>`).join('');
+  if($('qf')){const list=()=>$('qlist').innerHTML=draft.map((x,i)=>`<div class="info"><span>${i+1}. ${esc(x.q)} ${x.img?'🖼️':''}</span><button type="button" class="del" data-rm="${i}">شيل</button></div>`).join('');
     $('qlist').onclick=e=>{if(e.target.dataset.rm!==undefined){draft.splice(e.target.dataset.rm,1);list()}};
-    const take=()=>{const q=$('qq').value.trim(), raw=[0,1,2,3].map(i=>$('o'+i).value.trim()), o=raw.filter(Boolean), right=raw[Number($('qa').value)];
+    const take=async()=>{let q=$('qq').value.trim(), raw=[0,1,2,3].map(i=>$('o'+i).value.trim()), o=raw.filter(Boolean), right=raw[Number($('qa').value)];
+      const pic=$('qi').files[0]; if(!q&&pic) q='شوف الصورة';
       if(!q||o.length<2){alert('اكتب السؤال واختيارين على الأقل');return false}
       if(!right){alert('الإجابة الصح اختيار فاضي');return false}
-      draft.push({q,o,a:o.indexOf(right)});['qq','o0','o1','o2','o3'].forEach(id=>$(id).value='');$('qa').value='0';list();return true};
+      let img='';if(pic){$('qadd').disabled=true;try{img=await api.upload(await shrink(pic))}catch(x){alert('مشكلة في الصورة: '+x.message);return false}finally{$('qadd').disabled=false}}
+      draft.push({q,o,a:o.indexOf(right),...(img?{img}:{})});['qi','qq','o0','o1','o2','o3'].forEach(id=>$(id).value='');$('qa').value='0';list();return true};
     list(); $('qadd').onclick=take;
     $('qf').onsubmit=async ev=>{ev.preventDefault();const title=$('qt').value.trim();if(!title)return alert('اكتب عنوان الاختبار');
-      if($('qq').value.trim()&&!take())return;if(!draft.length)return alert('ضيف سؤال على الأقل');
+      let minutes;try{minutes=toNum($('qm').value)}catch{minutes=-1}if(minutes<0||minutes>300)return alert('الوقت رقم من 0 لـ 300 دقيقة');
+      if(($('qq').value.trim()||$('qi').files[0])&&!await take())return;if(!draft.length)return alert('ضيف سؤال على الأقل');
       const btn=ev.target.querySelector('button.full:not(.ghost)');btn.disabled=true;
-      try{await api.add('quizzes',{subject_id:$('qs').value,unit_id:$('qu').value||null,title,questions:draft,created_at:new Date().toISOString()});draft=[];route()}catch(x){btn.disabled=false;alert('مشكلة: '+x.message)}}}
+      try{await api.add('quizzes',{subject_id:$('qs').value,unit_id:$('qu').value||null,title,minutes,questions:draft,created_at:new Date().toISOString()});draft=[];route()}catch(x){btn.disabled=false;alert('مشكلة: '+x.message)}}}
+  if($('grades')) $('grades').onclick=()=>{const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+    const qz=(d.quizzes||[]).filter(q=>q.subject_id===sel), studs=d.enrollments.filter(e=>e.approved&&e.subject_id===sel).map(e=>d.students.find(x=>x.id===e.student_id)).filter(Boolean);
+    const rows=[['الاسم','التليفون',...qz.map(q=>q.title),'المجموع'],...studs.map(x=>{const rs=qz.map(q=>(d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===x.id));return [x.name,x.phone,...rs.map(r=>r?r.score:''),rs.reduce((n,r)=>n+(r?r.score:0),0)]})];
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='grades.csv';a.click()};
   if($('ss')) $('ss').onchange=()=>{sel=$('ss').value;route()};
   if($('qs')) $('qs').onchange=()=>{sel=$('qs').value;$('qu').innerHTML=unitOpts(sel)};
   if($('uf')) $('uf').onsubmit=async ev=>{ev.preventDefault();const title=$('ut').value.trim();if(!title)return;try{await api.add('units',{subject_id:sel,title,created_at:new Date().toISOString()});route()}catch(x){alert('مشكلة: '+x.message)}};
