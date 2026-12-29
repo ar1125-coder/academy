@@ -89,6 +89,10 @@ main{padding-bottom:96px}#toast{bottom:88px}
 .payinfo{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px;font-size:1.1rem;font-weight:800;margin:8px 0;user-select:all;overflow-wrap:anywhere}
 .newsbox{border-right:5px solid #f59e0b;white-space:pre-wrap;overflow-wrap:anywhere}
 .opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;font-weight:400}.opt input{width:auto;margin:0}
+.unit{display:flex;gap:12px;align-items:center;width:100%;text-align:right;background:var(--card);color:var(--ink);border:1px solid var(--line);margin-bottom:12px}
+.unit .num{flex:none;width:42px;height:42px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
+.unit small{display:block;color:var(--mute);font-weight:400}.kindh{margin:18px 0 8px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--brand)}
 @media(prefers-reduced-motion:reduce){.course{animation:none;transition:none}}
 </style>
 </head>
@@ -160,8 +164,10 @@ const api = DEMO ? {
   async setPass(id,nw){const d=demoDB();const s=d.students.find(x=>x.id===id);s.pass=nw;s.token=uid();save(d)},
   async content(t){const d=demoDB();const me=d.students.find(s=>s.token===t);if(!me) return null;if(!me.approved) return {pending:true,me};
     const st=id=>{const e=(d.enrollments||[]).find(e=>e.student_id===me.id&&e.subject_id===id);return e?(e.approved?'approved':'pending'):'none'};
-    return {me,subjects:d.subjects.map(s=>({...s,status:st(s.id),lesson_count:d.lessons.filter(l=>l.subject_id===s.id).length})),lessons:d.lessons.filter(l=>st(l.subject_id)==='approved'),news:[...(d.announcements||[])].reverse().slice(0,10),
+    return {me,subjects:d.subjects.map(s=>({...s,status:st(s.id),lesson_count:d.lessons.filter(l=>l.subject_id===s.id).length})),lessons:d.lessons.filter(l=>st(l.subject_id)==='approved'),units:(d.units||[]).filter(u=>st(u.subject_id)==='approved'),news:[...(d.announcements||[])].reverse().slice(0,10),
       quizzes:(d.quizzes||[]).filter(q=>st(q.subject_id)==='approved').map(q=>({...q,questions:q.questions.map(({a,...x})=>x),result:(d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id)||null}))}},
+  async markView(t,uid_){const d=demoDB();const me=d.students.find(s=>s.token===t);d.unit_views=d.unit_views||[];if(!d.unit_views.some(v=>v.unit_id===uid_&&v.student_id===me.id)) d.unit_views.push({id:uid(),unit_id:uid_,student_id:me.id});save(d)},
+  async setUnit(table,id,unit){const d=demoDB();d[table].find(x=>x.id===id).unit_id=unit;save(d)},
   async submitQuiz(t,qid,ans){const d=demoDB();const me=d.students.find(s=>s.token===t),q=d.quizzes.find(x=>x.id===qid);const wrong=q.questions.map((x,i)=>x.a===ans[i]?null:i).filter(i=>i!==null);
     d.quiz_results=d.quiz_results||[];if(!d.quiz_results.some(r=>r.quiz_id===qid&&r.student_id===me.id)) d.quiz_results.push({id:uid(),quiz_id:qid,student_id:me.id,score:q.questions.length-wrong.length,total:q.questions.length,wrong});save(d)},
   async join(t,sid){const d=demoDB();const me=d.students.find(s=>s.token===t);d.enrollments=d.enrollments||[];if(!d.enrollments.some(e=>e.student_id===me.id&&e.subject_id===sid)) d.enrollments.push({id:uid(),student_id:me.id,subject_id:sid,approved:false});save(d)},
@@ -183,6 +189,8 @@ const api = DEMO ? {
   async changePass(t,old,nw){check(await sb.rpc('change_password',{p_token:t,p_old:old,p_new:nw}))},
   async setPass(id,nw){check(await sb.rpc('admin_set_password',{p_id:id,p_new:nw}))},
   async content(t){return check(await sb.rpc('get_content',{p_token:t}))},
+  async markView(t,u){check(await sb.rpc('mark_view',{p_token:t,p_unit:u}))},
+  async setUnit(table,id,unit){check(await sb.from(table).update({unit_id:unit}).eq('id',id))},
   async submitQuiz(t,qid,ans){check(await sb.rpc('submit_quiz',{p_token:t,p_quiz:qid,p_answers:ans}))},
   async join(t,sid){check(await sb.rpc('request_join',{p_token:t,p_subject:sid}))},
   async approveJoin(id){check(await sb.from('enrollments').update({approved:true}).eq('id',id))},
@@ -191,8 +199,8 @@ const api = DEMO ? {
     const all=async(t,asc)=>{let out=[];for(let i=0;;i+=1000){const r=check(await sb.from(t).select('*').order('created_at',{ascending:asc}).order('id').range(i,i+999));out=out.concat(r);if(r.length<1000)return out}};
     const [subjects,lessons,students,enrollments,settings]=await Promise.all([all('subjects',true),all('lessons',true),all('students',false),all('enrollments',true),this.settings()]);
     const opt=(t,asc)=>all(t,asc).catch(x=>{console.error(x);return []}); // لو لسه كود SQL الجديد ما اتنفذش
-    const [announcements,quizzes,quiz_results]=await Promise.all([opt('announcements',false),opt('quizzes',true),opt('quiz_results',false)]);
-    return {subjects,lessons,students,enrollments,settings,announcements,quizzes,quiz_results}},
+    const [announcements,quizzes,quiz_results,units,unit_views]=await Promise.all([opt('announcements',false),opt('quizzes',true),opt('quiz_results',false),opt('units',true),opt('unit_views',true)]);
+    return {subjects,lessons,students,enrollments,settings,announcements,quizzes,quiz_results,units,unit_views}},
   async add(table,row){check(await sb.from(table).insert(row))},
   async remove(table,id){check(await sb.from(table).delete().eq('id',id))},
   async setPrice(id,price){check(await sb.from('subjects').update({price}).eq('id',id))},
@@ -377,18 +385,23 @@ async function student(){
       const sub=data.subjects.find(x=>x.id===c.dataset.id), w=c.querySelector('[data-wait]');
       if(w){if(Number(sub.price)>0) w.onclick=()=>pay(sub); else w.disabled=true}
       if(j) j.onclick=()=>Number(sub.price)>0?pay(sub):join(sub.id,j)})};
-  const open=s=>{const ls=data.lessons.filter(l=>l.subject_id===s.id), qs=(data.quizzes||[]).filter(q=>q.subject_id===s.id);
+  const open=s=>{const ls=data.lessons.filter(l=>l.subject_id===s.id), units=(data.units||[]).filter(u=>u.subject_id===s.id);
+    const qsOf=id=>(data.quizzes||[]).filter(q=>q.subject_id===s.id&&(q.unit_id||null)===id), lsOf=id=>ls.filter(l=>(l.unit_id||null)===id);
     const quizCard=q=>q.result?`<article class="card"><h2>${esc(q.title)}</h2><p><b>درجتك: ${Number(q.result.score)} من ${Number(q.result.total)}</b></p>${q.result.wrong.length?`<p class="muted">راجع الأسئلة:</p>${q.result.wrong.map(i=>`<p>❌ ${esc(q.questions[i]?.q)}</p>`).join('')}`:'<p>ممتاز، كله صح 🎉</p>'}</article>`
       :`<form class="card" data-quiz="${esc(q.id)}"><h2>${esc(q.title)}</h2><p class="muted">ليك محاولة واحدة بس</p>${q.questions.map((x,i)=>`<p style="margin-top:14px"><b>${i+1}. ${esc(x.q)}</b></p>${x.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}-${esc(q.id)}" value="${j}" required> ${esc(o)}</label>`).join('')}`).join('')}<button class="full">سلّم الإجابات</button></form>`;
-    const paint=k=>{const list=ls.filter(l=>kindOf(l)===k);
-      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المواد</button></div>${art(s,'banner-art',`<h2>${esc(s.name)}</h2>`)}<div class="tabs">${Object.entries(KINDS).map(([key,v])=>`<button class="${key===k?'':'ghost'}" data-k="${key}">${v} (${ls.filter(l=>kindOf(l)===key).length})</button>`).join('')}<button class="${k==='quiz'?'':'ghost'}" data-k="quiz">📝 اختبارات (${qs.length})</button></div>${(k==='quiz'?qs.map(quizCard):list.map(l=>lessonCard(l))).join('')||'<p class="card muted">لسه مفيش حاجة هنا</p>'}`;
-      $('back').onclick=()=>show('home'); app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>paint(b.dataset.k));
+const head=`${art(s,'banner-art',`<h2>${esc(s.name)}</h2>`)}`;
+    const list=()=>{const rows=units.map((u,i)=>[u.id,u.title,i+1]); if(lsOf(null).length||qsOf(null).length) rows.push([null,'محتوى عام','★']);
+      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المواد</button></div>${head}${rows.map(([id,title,n])=>`<button class="unit card" data-u="${esc(id||'')}"><span class="num">${n}</span><span><b>${esc(title)}</b><small>${lsOf(id).length} محتوى · ${qsOf(id).length} اختبار</small></span></button>`).join('')||'<p class="card muted">لسه مفيش محاضرات</p>'}`;
+      $('back').onclick=()=>show('home'); app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const id=b.dataset.u||null;if(id) api.markView(t,id).catch(console.error);scrollTo(0,0);lecture(id)})};
+    const lecture=id=>{const u=units.find(x=>x.id===id), qs=qsOf(id);
+      app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ كل المحاضرات</button></div><h2>${esc(u?u.title:'محتوى عام')}</h2>${Object.entries(KINDS).map(([k,label])=>{const x=lsOf(id).filter(l=>kindOf(l)===k);return x.length?`<h3 class="kindh">${label}</h3>${x.map(l=>lessonCard(l)).join('')}`:''}).join('')}${qs.length?`<h3 class="kindh">📝 الاختبار</h3>${qs.map(quizCard).join('')}`:''}${lsOf(id).length||qs.length?'':'<p class="card muted">لسه مفيش حاجة هنا</p>'}`;
+      $('back').onclick=list;
       app.querySelectorAll('[data-quiz]').forEach(f=>f.onsubmit=async ev=>{ev.preventDefault();const q=qs.find(x=>x.id===f.dataset.quiz);
         if(!confirm('تسلّم الإجابات؟ مش هتقدر تعدلها بعد كده'))return;const btn=f.querySelector('button.full');btn.disabled=true;
         try{await api.submitQuiz(t,q.id,q.questions.map((x,i)=>Number(new FormData(f).get(`q${i}-${q.id}`))));
-          const now=await api.content(t);data.quizzes=now.quizzes;qs.splice(0,qs.length,...now.quizzes.filter(x=>x.subject_id===s.id));paint('quiz');scrollTo(0,0)}
+          data.quizzes=(await api.content(t)).quizzes;lecture(id)}
         catch(x){btn.disabled=false;alert('حصلت مشكلة، جرب تاني')}})};
-    paint('video')};
+    list()};
   show(view);
   toast(fresh,()=>$('bell').click());
 }
@@ -403,7 +416,7 @@ function adminLogin(){
     route()};
 }
 
-let tab='subjects', draft=[];
+let tab='subjects', draft=[], sel;
 async function admin(){
   if(!await api.isAdmin()) return adminLogin();
   $('menu').hidden=true; $('bell').hidden=true; $('toast').hidden=true;
@@ -411,17 +424,39 @@ async function admin(){
   const d=await api.adminData(); header(d.settings);
   const site=location.origin+location.pathname, boss=d.settings.teacher_name||'المهندس';
   const wa=(phone,text,label='📲 واتساب')=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${phone?'2'+String(phone).replace(/\D/g,''):''}?text=${encodeURIComponent(text+'\n'+site)}">${label}</a>`;
-  const tabs=[['subjects','المواد'],['lessons','الدروس'],['students',`الطلاب (${d.students.length})${d.students.some(s=>!s.approved)?' 🔔':''}`],['joins',`طلبات المواد${d.enrollments.some(e=>!e.approved)?' 🔔':''}`],['quiz','📝 الاختبارات'],['news','📢 الإعلانات'],['settings','الإعدادات']];
+  const tabs=[['subjects','المواد'],['lessons','المحاضرات'],['students',`الطلاب (${d.students.length})${d.students.some(s=>!s.approved)?' 🔔':''}`],['joins',`طلبات المواد${d.enrollments.some(e=>!e.approved)?' 🔔':''}`],['quiz','📝 الاختبارات'],['stats','📊 الإحصائيات'],['news','📢 الإعلانات'],['settings','الإعدادات']];
   let h=`<div class="tabs">${tabs.map(([k,v])=>`<button class="${k===tab?'':'ghost'}" data-tab="${k}">${v}</button>`).join('')}</div>`;
   const del=(t,id)=>`<button class="del" data-del="${t}" data-id="${esc(id)}">حذف</button>`;
   if(tab==='subjects') h+=`<form class="card" id="f"><h2>مادة جديدة</h2><label for="n">اسم المادة</label><input id="n" required><label for="pr">السعر بالجنيه (سيبه 0 لو مجاني)</label><input id="pr" inputmode="numeric" value="0"><label for="ic">رمز (إيموجي)</label><input id="ic" value="📘" maxlength="4"><label for="file">صورة المادة (اختياري)</label><input id="file" type="file" accept="image/*"><button class="full">إضافة</button></form>`+d.subjects.map(s=>`<div class="card"><div class="row between"><div class="row">${cover(s,'cover')}<b>${esc(s.icon)} ${esc(s.name)}</b></div>${del('subjects',s.id)}</div><label>السعر بالجنيه</label><div class="row"><input inputmode="numeric" style="width:130px" value="${Number(s.price)||0}" data-price="${esc(s.id)}"><button class="ghost" data-save-price="${esc(s.id)}">حفظ السعر</button></div><label>${s.image?'تغيير':'إضافة'} الصورة<input type="file" accept="image/*" data-img="${esc(s.id)}"></label></div>`).join('');
-  if(tab==='lessons') h+=d.subjects.length?`<form class="card" id="f"><h2>إضافة محتوى</h2><label for="s">المادة</label><select id="s">${d.subjects.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><label for="k">القسم</label><select id="k">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><label for="n">العنوان</label><input id="n" required><label for="b">الشرح (اختياري)</label><textarea id="b" rows="3"></textarea><label for="file">ارفع من جهازك (حتى 50 ميجا)</label><input id="file" type="file"><label for="u">أو حط رابط (YouTube / Google Drive / أي رابط)</label><input id="u" type="url" dir="ltr"><button class="full">نشر</button></form>`+d.subjects.map(s=>{const ls=d.lessons.filter(l=>l.subject_id===s.id);return ls.length?`<h2>${esc(s.icon)} ${esc(s.name)}</h2>`+ls.map(l=>lessonCard(l,`<span class="muted">${KINDS[kindOf(l)]}</span>${wa('',`🆕 نزل جديد في ${s.name}: ${l.title}`,'📲 ابلغ الطلاب')}${del('lessons',l.id)}`)).join(''):''}).join(''):'<p class="card">ضيف مادة الأول</p>';
+  if(!d.subjects.some(x=>x.id===sel)) sel=d.subjects[0]?.id;
+  const units=d.units||[], subOpts=d.subjects.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
+  const unitOpts=(sid,cur)=>`<option value="">محتوى عام (من غير محاضرة)</option>`+units.filter(u=>u.subject_id===sid).map(u=>`<option value="${esc(u.id)}" ${u.id===cur?'selected':''}>${esc(u.title)}</option>`).join('');
+  const mover=(table,x)=>`<label>المحاضرة</label><select data-move="${table}" data-id="${esc(x.id)}">${unitOpts(x.subject_id,x.unit_id)}</select>`;
+  if(tab==='lessons') h+=d.subjects.length?`<div class="card"><label for="ss">المادة اللي بتشتغل عليها</label><select id="ss">${subOpts}</select></div>
+    <form class="card" id="uf"><h2>1️⃣ محاضرة جديدة</h2><input id="ut" required maxlength="120" placeholder="مثال: المحاضرة الأولى"><button class="full">ضيف المحاضرة</button></form>
+    <form class="card" id="f"><h2>2️⃣ ضيف محتوى في محاضرة</h2><input type="hidden" id="s" value="${esc(sel)}"><label for="un">المحاضرة</label><select id="un">${unitOpts(sel,units.filter(u=>u.subject_id===sel).pop()?.id)}</select><label for="k">النوع</label><select id="k">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><label for="n">العنوان</label><input id="n" required><label for="b">الشرح (اختياري)</label><textarea id="b" rows="3"></textarea><label for="file">ارفع من جهازك (حتى 50 ميجا)</label><input id="file" type="file"><label for="u">أو حط رابط (YouTube / Google Drive / أي رابط)</label><input id="u" type="url" dir="ltr"><button class="full">نشر</button></form>
+    <p class="muted">3️⃣ الاختبار بتضيفه من تبويب "الاختبارات" وتختار المحاضرة.</p>`+[...units.filter(u=>u.subject_id===sel),{id:null,title:'محتوى عام'}].map(u=>{const ls=d.lessons.filter(l=>l.subject_id===sel&&(l.unit_id||null)===u.id), qz=(d.quizzes||[]).filter(q=>q.subject_id===sel&&(q.unit_id||null)===u.id);
+      if(!u.id&&!ls.length&&!qz.length) return '';
+      return `<div class="row between kindh"><h2>📚 ${esc(u.title)}</h2>${u.id?del('units',u.id):''}</div>`+ls.map(l=>lessonCard(l,`<span class="muted">${KINDS[kindOf(l)]}</span>${wa('',`🆕 نزل جديد: ${l.title}`,'📲 ابلغ الطلاب')}${del('lessons',l.id)}`).replace('</article>',mover('lessons',l)+'</article>')).join('')+qz.map(q=>`<div class="card"><b>📝 ${esc(q.title)}</b>${mover('quizzes',q)}</div>`).join('')}).join(''):'<p class="card">ضيف مادة الأول</p>';
+  if(tab==='stats'){
+    if(!d.subjects.length) h+='<p class="card">ضيف مادة الأول</p>'; else {
+    const studs=d.enrollments.filter(e=>e.approved&&e.subject_id===sel).map(e=>d.students.find(x=>x.id===e.student_id)).filter(Boolean), ids=new Set(studs.map(x=>x.id));
+    const us=units.filter(u=>u.subject_id===sel), qz=(d.quizzes||[]).filter(q=>q.subject_id===sel);
+    const views=(d.unit_views||[]).filter(v=>ids.has(v.student_id)&&us.some(u=>u.id===v.unit_id)), res=(d.quiz_results||[]).filter(r=>ids.has(r.student_id)&&qz.some(q=>q.id===r.quiz_id));
+    const pct=(a,b)=>b?Math.round(a*100/b):0, avg=rs=>rs.length?pct(rs.reduce((n,r)=>n+r.score,0),rs.reduce((n,r)=>n+r.total,0))+'%':'—';
+    const names=list=>list.map(x=>`<div class="info"><span>${esc(x.name)}</span>${wa(x.phone,`أهلاً ${x.name}، متنساش تذاكر:`,'📲 فكّره')}</div>`).join('');
+    const block=(title,done,verb)=>{const miss=studs.filter(x=>!done.has(x.id));return `<div class="card"><b>${esc(title)}</b><div class="bar"><i style="width:${pct(done.size,studs.length)}%"></i></div><span class="muted">${verb} ${done.size} من ${studs.length}</span>${miss.length?`<details><summary>اللي لسه (${miss.length})</summary>${names(miss)}</details>`:''}</div>`};
+    h+=`<div class="card"><label for="ss">إحصائيات مادة</label><select id="ss">${subOpts}</select></div>
+    <div class="stats"><div class="card"><b>${studs.length}</b><span class="muted">طالب مشترك</span></div><div class="card"><b>${avg(res)}</b><span class="muted">متوسط الاختبارات</span></div></div>
+    <h2 class="kindh">👀 فتح المحاضرات</h2>${us.map(u=>block(u.title,new Set(views.filter(v=>v.unit_id===u.id).map(v=>v.student_id)),'فتحها')).join('')||'<p class="card muted">لسه مفيش محاضرات</p>'}
+    <h2 class="kindh">📝 الاختبارات</h2>${qz.map(q=>{const rs=res.filter(r=>r.quiz_id===q.id);return block(`${q.title} · المتوسط ${avg(rs)}`,new Set(rs.map(r=>r.student_id)),'حلّه')}).join('')||'<p class="card muted">لسه مفيش اختبارات</p>'}
+    <div class="card"><h2>الطلاب</h2><table><tr><th>الطالب</th><th>محاضرات فتحها</th><th>متوسطه</th></tr>${studs.map(x=>`<tr><td>${esc(x.name)}</td><td>${views.filter(v=>v.student_id===x.id).length} / ${us.length}</td><td>${avg(res.filter(r=>r.student_id===x.id))}</td></tr>`).join('')}</table></div>`}}
   if(tab==='students') h+=`<div class="card"><div class="row between"><h2>بيانات الطلاب</h2><button id="csv" class="ghost">تحميل Excel (CSV)</button></div><table><tr><th>الاسم</th><th>التليفون</th><th>المحافظة</th><th>الحالة</th><th></th></tr>${d.students.map(s=>`<tr><td>${esc(s.name)}</td><td dir="ltr">${esc(s.phone)}</td><td>${esc(s.governorate)}</td><td><button class="${s.approved?'ghost':''}" data-ok="${esc(s.id)}" data-v="${s.approved?0:1}">${s.approved?'✅ مقبول (إلغاء)':'قبول'}</button> ${s.approved?wa(s.phone,`أهلاً ${s.name} 👋\nتمت موافقة ${boss} على حسابك، تقدر تدخل المنصة دلوقتي:`):''}</td><td><button class="ghost" data-pass="${esc(s.id)}">🔑 كلمة سر</button> ${del('students',s.id)}</td></tr>`).join('')}</table></div>`;
   if(tab==='joins'){const by=(a,id)=>a.find(x=>x.id===id)||{};
     const list=[...d.enrollments].sort((a,b)=>a.approved-b.approved);
     h+=list.map(e=>`<div class="card row between"><div><b>${esc(by(d.students,e.student_id).name)}</b><div class="muted">${esc(by(d.subjects,e.subject_id).name)} · ${money(by(d.subjects,e.subject_id).price)}</div></div><div class="row">${e.approved?'✅ '+wa(by(d.students,e.student_id).phone,`أهلاً ${by(d.students,e.student_id).name} 👋\nتم قبولك في مادة ${by(d.subjects,e.subject_id).name}:`):`<button data-join-ok="${esc(e.id)}">قبول</button>`}<button class="del" data-del="enrollments" data-id="${esc(e.id)}">${e.approved?'إلغاء':'رفض'}</button></div></div>`).join('')||'<p class="card muted">مفيش طلبات</p>'}
   if(tab==='news') h+=`<form class="card" id="nf"><h2>إعلان لكل الطلبة</h2><textarea id="nb" rows="3" required maxlength="1000" placeholder="مثال: الحصة اتأجلت ليوم الخميس"></textarea><button class="full">انشر الإعلان</button></form>`+(d.announcements||[]).map(a=>`<div class="card"><p class="newsbox" style="padding-right:10px">${esc(a.body)}</p><div class="row">${wa('',`📢 ${a.body}`,'📲 ابعته واتساب')}${del('announcements',a.id)}</div></div>`).join('');
-  if(tab==='quiz') h+=d.subjects.length?`<form class="card" id="qf"><h2>اختبار جديد</h2><label for="qs">المادة</label><select id="qs">${d.subjects.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><label for="qt">عنوان الاختبار</label><input id="qt" maxlength="120"><div id="qlist"></div>
+  if(tab==='quiz') h+=d.subjects.length?`<form class="card" id="qf"><h2>اختبار جديد</h2><label for="qs">المادة</label><select id="qs">${subOpts}</select><label for="qu">المحاضرة</label><select id="qu">${unitOpts(sel)}</select><label for="qt">عنوان الاختبار</label><input id="qt" maxlength="120"><div id="qlist"></div>
     <label for="qq">السؤال</label><textarea id="qq" rows="2"></textarea>${[0,1,2,3].map(i=>`<label for="o${i}">اختيار ${i+1}${i>1?' (اختياري)':''}</label><input id="o${i}">`).join('')}<label for="qa">الإجابة الصح</label><select id="qa">${[0,1,2,3].map(i=>`<option value="${i}">اختيار ${i+1}</option>`).join('')}</select>
     <button type="button" class="ghost full" id="qadd">➕ ضيف السؤال</button><button class="full">نشر الاختبار</button></form>`+(d.quizzes||[]).map(q=>{const rs=(d.quiz_results||[]).filter(r=>r.quiz_id===q.id);
       return `<div class="card"><div class="row between"><h2>${esc(q.title)}</h2>${del('quizzes',q.id)}</div><p class="muted">${esc((d.subjects.find(s=>s.id===q.subject_id)||{}).name)} · ${q.questions.length} سؤال · حلّه ${rs.length}</p>${rs.map(r=>`<div class="info"><b>${esc((d.students.find(s=>s.id===r.student_id)||{}).name)}</b><span>${Number(r.score)} / ${Number(r.total)} <button class="del" data-del="quiz_results" data-id="${esc(r.id)}">إعادة المحاولة</button></span></div>`).join('')}</div>`}).join(''):'<p class="card">ضيف مادة الأول</p>';
@@ -448,7 +483,11 @@ async function admin(){
     $('qf').onsubmit=async ev=>{ev.preventDefault();const title=$('qt').value.trim();if(!title)return alert('اكتب عنوان الاختبار');
       if($('qq').value.trim()&&!take())return;if(!draft.length)return alert('ضيف سؤال على الأقل');
       const btn=ev.target.querySelector('button.full:not(.ghost)');btn.disabled=true;
-      try{await api.add('quizzes',{subject_id:$('qs').value,title,questions:draft,created_at:new Date().toISOString()});draft=[];route()}catch(x){btn.disabled=false;alert('مشكلة: '+x.message)}}}
+      try{await api.add('quizzes',{subject_id:$('qs').value,unit_id:$('qu').value||null,title,questions:draft,created_at:new Date().toISOString()});draft=[];route()}catch(x){btn.disabled=false;alert('مشكلة: '+x.message)}}}
+  if($('ss')) $('ss').onchange=()=>{sel=$('ss').value;route()};
+  if($('qs')) $('qs').onchange=()=>{sel=$('qs').value;$('qu').innerHTML=unitOpts(sel)};
+  if($('uf')) $('uf').onsubmit=async ev=>{ev.preventDefault();const title=$('ut').value.trim();if(!title)return;try{await api.add('units',{subject_id:sel,title,created_at:new Date().toISOString()});route()}catch(x){alert('مشكلة: '+x.message)}};
+  app.querySelectorAll('[data-move]').forEach(m=>m.onchange=async()=>{try{await api.setUnit(m.dataset.move,m.dataset.id,m.value||null);route()}catch(x){alert('مشكلة: '+x.message)}});
   app.querySelectorAll('[data-img]').forEach(i=>i.onchange=async()=>{if(!i.files[0])return;i.disabled=true;
     try{const old=d.subjects.find(x=>x.id===i.dataset.img).image;await api.setImage(i.dataset.img,await api.upload(await shrink(i.files[0])));await api.removeFiles([old]);route()}catch(x){i.disabled=false;alert('مشكلة: '+x.message)}});
   if($('csv')) $('csv').onclick=()=>{const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
@@ -462,7 +501,7 @@ async function admin(){
         if(file&&file.size>50*1024*1024) throw new Error('الملف أكبر من 50 ميجا (حد الخطة المجانية). ارفعه على Google Drive أو YouTube وحط الرابط.');
         const kind=$('k').value, link=$('u').value.trim();
         if(!file&&!link&&!$('b').value.trim()) throw new Error('اختار ملف أو حط رابط');
-        await api.add('lessons',{subject_id:$('s').value,kind,title:$('n').value.trim(),body:$('b').value,url:file?await api.upload(file):link})}
+        await api.add('lessons',{subject_id:$('s').value,unit_id:$('un').value||null,kind,title:$('n').value.trim(),body:$('b').value,url:file?await api.upload(file):link})}
       if(tab==='settings') await api.saveSettings({site_name:$('n').value.trim(),teacher_name:$('t').value.trim(),pay_info:$('pay').value.trim(),photo_url:file?await api.upload(file):d.settings.photo_url});
       route();
     }catch(x){alert('مشكلة: '+x.message);btn.disabled=false;btn.textContent='حاول تاني'}
