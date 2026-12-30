@@ -237,6 +237,11 @@ body.viewing header,body.viewing #demo,body.viewing #bottom,body.viewing #wafab,
 .viewer{min-height:calc(100vh - 36px);min-height:calc(100dvh - 36px);margin:0}.viewer iframe,.viewer video{width:100%;aspect-ratio:16/9;border:0;border-radius:16px}
 img.initial{display:block;object-fit:cover;padding:0}
 .pick{display:inline-block;background:var(--brand);color:#fff;border-radius:99px;padding:8px 18px;cursor:pointer;margin:10px 4px 0}.sr{position:absolute;opacity:0;width:1px;height:1px}.sr:focus-visible+*{outline:2px solid var(--brand)}
+.ava{position:relative;width:110px;margin:0 auto}.ava .initial{width:110px;height:110px;font-size:2.6rem}.ava .pen{position:absolute;bottom:2px;right:-4px;width:38px;height:38px;padding:0;border-radius:50%;border:3px solid var(--card)}
+.pmenu{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}.pmenu[hidden]{display:none}.pmenu .pick{margin:0}.langs button{flex:1}
+html[dir=ltr] #wafab{left:auto;right:16px}html[dir=ltr] .unit,html[dir=ltr] .note,html[dir=ltr] td,html[dir=ltr] th{text-align:left}html[dir=ltr] .xm .xbar{flex-direction:row-reverse}.dua{direction:rtl}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.field b{display:block;overflow-wrap:anywhere}.field .ok{color:#16a34a;font-weight:700}.field .pen2{flex:none;width:44px;height:44px;padding:0;border-radius:50%;margin:0}
+body:has(.field) #wafab,body:has(.field) #toast{display:none}.fedit{padding-bottom:12px}.fedit[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -607,6 +612,7 @@ new MutationObserver(examMode).observe($('app'),{childList:true});
 const showResult=id=>$('app').querySelector(`[data-ans="${id}"]`)?.closest('.card').scrollIntoView({block:'center'});
 // لما الرقم يتغير ننقل اللي محفوظ على الجهاز باسمه
 function moveLocal(from,to){try{Object.keys(localStorage).filter(k=>k.includes('_'+from)).forEach(k=>{localStorage.setItem(k.replace('_'+from,'_'+to),localStorage.getItem(k));localStorage.removeItem(k)})}catch{}}
+const fieldRow=(id,label,value,aria)=>`<div class="field"><div><span class="muted">${label}</span><b>${value}</b><small class="ok" role="status"></small></div><button type="button" class="ghost pen2" data-pen="${id}" aria-label="${aria}" aria-expanded="false">✏️</button></div>`;
 async function student(){
   $('logout').hidden=true;
   const t=store.get('token'); if(!t){$('bell').hidden=true;$('toast').hidden=true;return register()}
@@ -621,7 +627,7 @@ async function student(){
   // لازم نعيد تحميل البيانات قبل عرض الإشعارات عشان أي حاجة جديدة تكون ظاهرة
   $('bell').onclick=()=>{$('toast').hidden=true;view='notes';route()};
   const notes=()=>{const k=noteKey(data.me), n=store.get(k,{list:[]});
-    app.innerHTML=`<div class="row between"><h2>الإشعارات 🔔</h2><button class="ghost" id="back">→ المواد</button></div>${n.list.map((x,i)=>`<button class="card note ${x.read?'':'new'}" data-n="${i}">${esc(x.text)}<small>${esc(new Date(x.at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}))}</small></button>`).join('')||'<p class="card muted">لسه مفيش إشعارات</p>'}`;
+    app.innerHTML=`<div class="row between"><h2>الإشعارات 🔔</h2><button class="ghost" id="back">→ المواد</button></div>${n.list.map((x,i)=>`<button class="card note ${x.read?'':'new'}" data-n="${i}">${esc(x.text)}<small>${esc(new Date(x.at).toLocaleString(EN()?'en-GB':'ar-EG',{dateStyle:'medium',timeStyle:'short'}))}</small></button>`).join('')||'<p class="card muted">لسه مفيش إشعارات</p>'}`;
     $('back').onclick=()=>show('home');
     app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>show(n.list[b.dataset.n].go));
     n.list.forEach(x=>x.read=true); store.set(k,n); badge(data.me)};
@@ -642,27 +648,41 @@ async function student(){
     const info=(k,v)=>`<div class="info"><span class="muted">${k}</span><b>${v}</b></div>`;
     app.innerHTML=`<div class="card" style="text-align:center">${avatarOf(m.name,data.photo)}<h2>${esc(m.name)}</h2><span class="muted">${data.pending?'⛔ الحساب موقوف':'✅ حساب مفعل'}</span><button class="ghost full" id="toSet">⚙️ تعديل بياناتي</button></div>
     <div class="stats"><div class="card"><b>${mine.length}</b><span class="muted">مواد مشترك فيها</span></div><div class="card"><b>${wait.length}</b><span class="muted">طلبات مستنية</span></div></div>
-    <div class="card"><h2>بياناتي</h2>${info('التليفون',`<bdi>${esc(m.phone)}</bdi>`)}${info('المحافظة',esc(m.governorate||'—'))}${info('تاريخ التسجيل',esc(new Date(m.created_at).toLocaleDateString('ar-EG')))}</div>
+    <div class="card"><h2>بياناتي</h2>${info('التليفون',`<bdi>${esc(m.phone)}</bdi>`)}${info('المحافظة',esc(m.governorate||'—'))}${info('تاريخ التسجيل',esc(new Date(m.created_at).toLocaleDateString(EN()?'en-GB':'ar-EG')))}</div>
     <div class="card"><h2>موادي</h2>${[...mine,...wait].map(x=>`<div class="info"><div style="flex:1;min-width:0"><b>${esc(x.icon)} ${esc(x.name)}</b>${x.status==='approved'?`<br>${progressBar(progress(data,x.id))}`:''}</div>${x.status==='approved'?`<button data-mine="${esc(x.id)}">دخول</button>`:'<span class="muted">⏳ مستني الموافقة</span>'}</div>`).join('')||'<p class="muted">لسه مش مشترك في أي مادة</p>'}</div>`;
     app.querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>show(b.dataset.mine));
     $('toSet').onclick=()=>show('settings')};
   const settings=()=>{const m=data.me;
     app.innerHTML=`<h2>الإعدادات ⚙️</h2>
-    <div class="card" style="text-align:center">${avatarOf(m.name,data.photo)}<label class="pick" for="pf">📷 ${data.photo?'غيّر الصورة':'حط صورة بروفايل'}</label><input id="pf" type="file" accept="image/*" class="sr">${data.photo?'<button type="button" class="ghost" id="pfDel">شيل الصورة</button>':''}<p id="pfm" class="muted" role="status"></p></div>
-    <form class="card" id="pe"><h2>بياناتك 👤</h2><label for="en">الاسم</label><input id="en" required minlength="3" maxlength="80" value="${esc(m.name)}"><label for="ep">رقم الموبايل</label><input id="ep" required inputmode="numeric" dir="ltr" maxlength="11" value="${esc(m.phone)}"><div id="epw" hidden><label for="eps">كلمة السر (عشان تغيّر الرقم)</label><input id="eps" type="password" dir="ltr" autocomplete="current-password"></div><button class="full">حفظ التعديلات</button><p id="pem" class="muted" role="status"></p></form>
-    <form class="card" id="cp"><h2>كلمة السر 🔐</h2><label for="old">الحالية (سيبها فاضية لو لسه ما عملتش واحدة)</label><input id="old" type="password" dir="ltr" autocomplete="current-password"><label for="nw">الجديدة (6 على الأقل)</label><input id="nw" type="password" required minlength="6" maxlength="60" dir="ltr" autocomplete="new-password"><button class="full">حفظ كلمة السر</button><p id="cpm" class="muted" role="status"></p></form>`;
+    <div class="card" style="text-align:center"><div class="ava">${avatarOf(m.name,data.photo)}<button type="button" class="pen" id="pen" aria-label="تعديل الصورة" aria-expanded="false">✏️</button></div>
+    <div class="pmenu" id="pmenu" hidden><label class="pick" for="pf">${data.photo?'📷 تغيير الصورة':'📷 إضافة صورة'}</label>${data.photo?'<button type="button" class="ghost" id="pfDel">🗑️ حذف الصورة</button>':''}</div><input id="pf" type="file" accept="image/*" class="sr"><p id="pfm" class="muted" role="status"></p></div>
+    <div class="card"><h2>لغة المنصة 🌐</h2><div class="row langs">${[['ar','العربية'],['en','English']].map(([v,l])=>`<button type="button" class="${(store.get('lang','ar')===v)?'':'ghost'}" data-lang="${v}" aria-pressed="${store.get('lang','ar')===v}">${l}</button>`).join('')}</div></div>
+    <div class="card"><h2>بياناتك 👤</h2>
+    ${fieldRow('name','الاسم',esc(m.name),'تغيير الاسم')}<form id="f-name" class="fedit" hidden><label for="en">الاسم الجديد</label><input id="en" required minlength="3" maxlength="80" value="${esc(m.name)}"><button class="full">حفظ الاسم</button><p class="muted fmsg" role="status"></p></form>
+    ${fieldRow('phone','رقم الموبايل',`<bdi>${esc(m.phone)}</bdi>`,'تغيير رقم الموبايل')}<form id="f-phone" class="fedit" hidden><label for="ep">الرقم الجديد</label><input id="ep" required inputmode="numeric" dir="ltr" maxlength="11" value="${esc(m.phone)}"><label for="eps">كلمة السر (عشان تغيّر الرقم)</label><input id="eps" type="password" dir="ltr" autocomplete="current-password"><button class="full">حفظ الرقم</button><p class="muted fmsg" role="status"></p></form>
+    ${fieldRow('pass','كلمة السر','••••••','تغيير كلمة السر')}<form id="f-pass" class="fedit" hidden><label for="old">الحالية (سيبها فاضية لو لسه ما عملتش واحدة)</label><input id="old" type="password" dir="ltr" autocomplete="current-password"><label for="nw">الجديدة (6 على الأقل)</label><input id="nw" type="password" required minlength="6" maxlength="60" dir="ltr" autocomplete="new-password"><button class="full">حفظ كلمة السر</button><p class="muted fmsg" role="status"></p></form></div>`;
+    // قلم واحد يفتح خانته بس، ولو داس عليه تاني تتقفل
+    app.querySelectorAll('[data-pen]').forEach(b=>b.onclick=()=>{const open=$('f-'+b.dataset.pen).hidden;
+      app.querySelectorAll('.fedit').forEach(f=>{f.hidden=true;f.reset();f.querySelector('.fmsg').textContent=''});app.querySelectorAll('[data-pen]').forEach(x=>x.setAttribute('aria-expanded','false'));
+      if(open){$('f-'+b.dataset.pen).hidden=false;b.setAttribute('aria-expanded','true');$('f-'+b.dataset.pen).querySelector('input').focus()}});
+    const say=(f,x)=>$('f-'+f).querySelector('.fmsg').textContent=x;
+    // بعد الحفظ نرسم الصفحة من جديد ونكتب "اتحفظت" قصاد الخانة
+    const saved=f=>{settings();app.querySelector(`[data-pen="${f}"]`).closest('.field').querySelector('.ok').textContent='اتحفظت ✅'};
+    const save=async(f,name,phone,pass)=>{try{const res=await api.updateProfile(t,name,phone,pass);
+        if(res!=='ok') return say(f,{wrong_pass:'كلمة السر غلط',exists:'الرقم ده مسجل بحساب تاني',locked:'محاولات كتير، استنى ربع ساعة'}[res]||'راجع البيانات');
+        if(phone!==m.phone) moveLocal(m.phone,phone);
+        m.name=name;m.phone=phone;watermark(data.pending?null:m);saved(f)}
+      catch(x){console.error(x);say(f,'حصلت مشكلة، جرب تاني')}};
+    $('f-name').onsubmit=ev=>{ev.preventDefault();const name=$('en').value.trim();if(name.length<3) return say('name','اكتب اسمك كامل');save('name',name,m.phone,'')};
+    $('f-phone').onsubmit=ev=>{ev.preventDefault();const phone=$('ep').value.trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+      if(!/^01[0125][0-9]{8}$/.test(phone)) return say('phone','رقم الموبايل مش صحيح');save('phone',m.name,phone,$('eps').value)};
+    $('f-pass').onsubmit=async ev=>{ev.preventDefault();try{await api.changePass(t,$('old').value,$('nw').value);saved('pass')}catch(x){say('pass',x.message.includes('wrong_old')?'كلمة السر الحالية غلط':'حصلت مشكلة، جرب تاني')}};
     const photo=async value=>{try{await api.setPhoto(t,value);data.photo=value;if(view==='settings') settings()}catch(x){console.error(x);$('pfm').textContent='الصورة ما اتحفظتش، جرب تاني'}};
+    $('pen').onclick=()=>{const hide=!$('pmenu').hidden;$('pmenu').hidden=hide;$('pen').setAttribute('aria-expanded',!hide)};
+    app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{store.set('lang',b.dataset.lang);location.reload()});
     $('pf').onchange=async()=>{const f=$('pf').files[0];if(!f) return;$('pfm').textContent='لحظة…';try{await photo(await squarePhoto(f))}catch(x){$('pfm').textContent=x.message}};
     if($('pfDel')) $('pfDel').onclick=()=>photo('');
-    $('ep').oninput=()=>$('epw').hidden=$('ep').value.trim()===m.phone;
-    $('pe').onsubmit=async ev=>{ev.preventDefault();const name=$('en').value.trim(), phone=$('ep').value.trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)), msg=x=>$('pem').textContent=x;
-      if(name.length<3) return msg('اكتب اسمك كامل'); if(!/^01[0125][0-9]{8}$/.test(phone)) return msg('رقم الموبايل مش صحيح');
-      try{const res=await api.updateProfile(t,name,phone,$('eps').value);
-        if(res!=='ok'){$('epw').hidden=phone===m.phone;return msg({wrong_pass:'كلمة السر غلط',exists:'الرقم ده مسجل بحساب تاني',locked:'محاولات كتير، استنى ربع ساعة'}[res]||'راجع البيانات')}
-        if(phone!==m.phone) moveLocal(m.phone,phone);
-        m.name=name;m.phone=phone;watermark(data.pending?null:m);settings();$('pem').textContent='اتحفظت ✅'}
-      catch(x){console.error(x);msg('حصلت مشكلة، جرب تاني')}};
-    $('cp').onsubmit=async ev=>{ev.preventDefault();try{await api.changePass(t,$('old').value,$('nw').value);$('cp').reset();$('cpm').textContent='اتحفظت ✅'}catch(x){$('cpm').textContent=x.message.includes('wrong_old')?'كلمة السر الحالية غلط':'حصلت مشكلة، جرب تاني'}}};
+  };
   const sheet=(r,label,back)=>{app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">${label}</button></div><div class="card"><h2>${esc((data.units||[]).find(u=>u.id===r.unit_id)?.title||'محتوى عام')}: ${esc(r.title)}</h2>${scoreRing(r)}<p><b>${Number(r.score)} من ${Number(r.total)}</b> · ✅ صح ${Number(r.score)} · ❌ غلط ${Number(r.total)-Number(r.score)}</p>${r.key?'':'<p class="muted">الإجابات الصح هتظهر لما تنجح أو تخلص محاولاتك.</p>'}</div>${(r.questions||[]).map((q,i)=>{const bad=r.wrong.includes(i), mine=r.answers?.[i];
         return `<div class="card"><p><b>${bad?'❌':'✅'} سؤال ${i+1}</b></p>${qBody(q.q)}${qImg(q)}${q.o.map((o,j)=>{const right=r.key&&r.key[i]===j, chose=mine===j;return `<div class="opt ${right?'good':chose&&bad?'bad':chose?'good':''}">${esc(o)}${chose?'<small>إجابتك</small>':''}${right&&!chose?'<small>الإجابة الصح</small>':''}</div>`}).join('')}${r.answers&&!(mine>=0)?'<p class="muted">ما جاوبتش على السؤال ده</p>':''}</div>`}).join('')}`;
       $('back').onclick=()=>{scrollTo(0,0);back()}};
@@ -945,6 +965,46 @@ async function route(){
   try{ const st=await api.settings(); payInfo=st.pay_info||''; header(st); await (location.hash==='#admin'?admin():student()); }
   catch(x){console.error(x);app.innerHTML='<p class="card">في مشكلة في الاتصال، حدّث الصفحة. لو أنت الأدمن راجع خطوات الإعداد.</p>'}
 }
+// ---------- لغة المنصة (للطالب): عربي أو English ----------
+// الترجمة على نصوص المنصة نفسها بس، مش على اللي المهندس أو الطالب كاتبه
+const EN=()=>{try{return JSON.parse(localStorage.getItem('lang'))==='en'&&location.hash!=='#admin'}catch{return false}};
+const D={
+'تغيير اللون':'Dark mode','الإشعارات':'Notifications','خروج':'Log out','القائمة':'Menu','📚 المواد':'📚 Subjects','👤 صفحتي':'👤 My page','📊 درجاتي':'📊 My grades','⚙️ الإعدادات':'⚙️ Settings','📲 ثبّت التطبيق':'📲 Install app','💳 الأسعار والاشتراك':'💳 Prices','تسجيل خروج':'Log out','تواصل معايا على واتساب':'Contact me on WhatsApp','التنقل':'Navigation','الرئيسية':'Home','صفحتي':'My page','الإعدادات':'Settings','جاري التحميل…':'Loading…','لحظة':'Loading','لحظة…':'One moment…',
+'▶️ بدء المحاضرة':'▶️ Start lecture','✕ خروج':'✕ Exit','المهندس':'The teacher','صورة السؤال':'Question image','إنشاء حساب':'Sign up','عندي حساب':'I have an account','أهلاً بيك 👋':'Welcome 👋','تسجيل الدخول':'Log in','الاسم بالكامل':'Full name','رقم التليفون':'Phone number','اعمل كلمة سر (6 حروف أو أرقام على الأقل)':'Create a password (at least 6 characters)','كلمة السر':'Password','إظهار كلمة السر':'Show password','المحافظة':'Governorate','اختار محافظتك':'Choose your governorate','إنشاء الحساب':'Create account','دخول':'Open','📲 ثبّت التطبيق على موبايلك':'📲 Install the app on your phone','نسيت كلمة السر أو معندكش واحدة؟':"Forgot your password, or don't have one?",'كلم المهندس على واتساب':'Message the teacher on WhatsApp','اكتب اسمك':'Enter your name','اكتب رقم موبايل مصري صحيح (11 رقم)':'Enter a valid Egyptian mobile number (11 digits)','كلمة السر لازم 6 حروف أو أرقام على الأقل':'The password needs at least 6 characters','الرقم أو كلمة السر غلط':'Wrong number or password','محاولات كتير غلط. استنى ربع ساعة وجرب تاني':'Too many wrong attempts. Wait 15 minutes','حصلت مشكلة، جرب تاني':'Something went wrong, try again',
+'🎬 فيديوهات':'🎬 Videos','📄 ملفات':'📄 Files','🔗 روابط':'🔗 Links','📄 افتح / حمّل الملف':'📄 Open / download the file','🔗 افتح الرابط':'🔗 Open link','صورتك':'Your photo','بالتوفيق':'Good luck','مجاناً':'Free',
+'الإشعارات 🔔':'Notifications 🔔','→ المواد':'← Subjects','لسه مفيش إشعارات':'No notifications yet','حسابك موقوف ⛔':'Your account is suspended ⛔','تواصل مع المهندس عشان يشغله تاني.':'Contact the teacher to reactivate it.','تحديث':'Refresh','⛔ الحساب موقوف':'⛔ Suspended','✅ حساب مفعل':'✅ Active account','⚙️ تعديل بياناتي':'⚙️ Edit my details','مواد مشترك فيها':'My subjects','طلبات مستنية':'Pending requests','بياناتي':'My details','التليفون':'Phone','تاريخ التسجيل':'Joined','موادي':'My subjects','⏳ مستني الموافقة':'⏳ Waiting for approval','لسه مش مشترك في أي مادة':'You have no subjects yet',
+'الإعدادات ⚙️':'Settings ⚙️','تعديل الصورة':'Edit photo','📷 إضافة صورة':'📷 Add photo','📷 تغيير الصورة':'📷 Change photo','🗑️ حذف الصورة':'🗑️ Delete photo','بياناتك 👤':'Your details 👤','الاسم':'Name','رقم الموبايل':'Mobile number','كلمة السر (عشان تغيّر الرقم)':'Password (needed to change the number)','حفظ التعديلات':'Save changes','كلمة السر 🔐':'Password 🔐','الحالية (سيبها فاضية لو لسه ما عملتش واحدة)':'Current (leave empty if you never set one)','الجديدة (6 على الأقل)':'New (at least 6)','حفظ كلمة السر':'Save password','الصورة ما اتحفظتش، جرب تاني':'The photo was not saved, try again','اكتب اسمك كامل':'Enter your full name','رقم الموبايل مش صحيح':'Invalid mobile number','كلمة السر غلط':'Wrong password','الرقم ده مسجل بحساب تاني':'This number belongs to another account','محاولات كتير، استنى ربع ساعة':'Too many attempts, wait 15 minutes','راجع البيانات':'Check your details','اتحفظت ✅':'Saved ✅','كلمة السر الحالية غلط':'Current password is wrong','الصورة دي مش مدعومة':'This image is not supported',
+'محتوى عام':'General','الإجابات الصح هتظهر لما تنجح أو تخلص محاولاتك.':'Correct answers appear after you pass or use all attempts.','إجابتك':'Your answer','الإجابة الصح':'Correct answer','ما جاوبتش على السؤال ده':"You didn't answer this question",'مش قادر أجيب الدرجات دلوقتي، جرب تاني':"Can't load grades right now, try again",'لسه ما امتحنتش':"You haven't taken any quiz yet",'→ درجاتي':'← My grades','→ رجوع':'← Back',
+'السعر:':'Price:','1️⃣ حوّل المبلغ على:':'1️⃣ Transfer the amount to:','اسأل المهندس على واتساب عن طريقة الدفع':'Ask the teacher on WhatsApp how to pay','2️⃣ ابعت صورة التحويل على واتساب':'2️⃣ Send the transfer screenshot on WhatsApp','📲 ابعت صورة التحويل':'📲 Send screenshot','حوّلت، ابعت الطلب ✅':'I paid, send my request ✅','الأسعار والاشتراك 💳':'Prices 💳','✅ مشترك':'✅ Subscribed','🔄 جدد':'🔄 Renew','⏳ طريقة الدفع':'⏳ How to pay','اشتراك':'Subscribe','لسه مفيش مواد':'No subjects yet','دخول ←':'Open →','⏳ مستني':'⏳ Waiting','إغلاق الرسالة':'Close message','اشتراكك خلص':'Your subscription ended','تسجيل خروج؟':'Log out?',
+'في المفضلة':'Bookmarked','🔖 في المفضلة':'🔖 Bookmarked','🔖 إضافة إلى المفضلة':'🔖 Bookmark','أنت قادر على النجاح':'You can do it','الوقت المتبقي':'Time left','وقت الامتحان':'Exam time','مفتوح':'No limit','📝 سؤال':'📝 Question','النسبة المكتملة':'Completed','▦ قائمة الأسئلة':'▦ Questions','تم الإجابة عليها':'Answered','لم تتم الإجابة':'Not answered','معلمة للمراجعة':'Marked for review','السؤال التالي ‹':'Next question ›','إنهاء وتسليم ✅':'Submit ✅','› السؤال السابق':'‹ Previous','كل خطوة تقربك من النجاح':'Every step brings you closer','🔖 استكمال لاحقًا':'🔖 Continue later','⎋ خروج':'⎋ Exit',
+'ناجح':'Passed','ناجح 🎉':'Passed 🎉','لسه ما نجحتش':'Not passed yet','لازم تجيب نص الدرجة على الأقل عشان المحاضرة اللي بعدها تفتح.':'You need at least half the marks to unlock the next lecture.','👁️ عرض الإجابات':'👁️ Show answers','المهندس بس اللي يقدر يفتحلك الاختبار تاني.':'Only the teacher can reopen this quiz.','📲 اطلب من المهندس':'📲 Ask the teacher','ليك 3 محاولات':'You have 3 attempts','الوقت بيبدأ أول ما تدوس، ومش بيقف.':'The timer starts when you tap, and does not pause.','▶️ بدء الاختبار':'▶️ Start quiz','▶️ استكمال الاختبار':'▶️ Resume quiz','▶️ استكمال الاختبار ':'▶️ Resume quiz','إجاباتك محفوظة، بس الوقت لسه ماشي.':'Your answers are saved, but the timer is still running.',
+'→ كل المواد':'← All subjects','📈 تقدّمك في المادة':'📈 Your progress','انجح في اختبار المحاضرة اللي قبلها':'Pass the previous lecture quiz first','لسه مفيش محاضرات':'No lectures yet','المحاضرة دي مقفولة 🔒 لازم تنجح في اختبار المحاضرة اللي قبلها الأول':'This lecture is locked 🔒 Pass the previous lecture quiz first','→ كل المحاضرات':'← All lectures','📝 الاختبار':'📝 Quiz','لسه مفيش حاجة هنا':'Nothing here yet','→ المحاضرة':'← Lecture','مش قادر أجيب الإجابات دلوقتي، جرب تاني':"Can't load the answers right now, try again",
+'الوقت مش هيقف لو خرجت. تخرج؟':'The timer keeps running if you leave. Leave?','تخرج من غير ما تحفظ إجاباتك؟':'Leave without saving your answers?','إجاباتك هتتحفظ، بس الوقت هيفضل ماشي. تخرج؟':'Your answers are saved, but the timer keeps running. Leave?','تسلّم الإجابات؟ مش هتقدر تعدلها بعد كده':"Submit your answers? You can't change them afterwards",'لغة المنصة 🌐':'Language 🌐','تغيير الاسم':'Change name','تغيير رقم الموبايل':'Change mobile number','تغيير كلمة السر':'Change password','الاسم الجديد':'New name','الرقم الجديد':'New number','حفظ الاسم':'Save name','حفظ الرقم':'Save number'};
+const P=[
+[/^خلصت (\d+) من (\d+) محاضرة( · \d+%)?( 🎉)?$/,'$1 of $2 lectures done$3$4'],[/^(\d+) درس$/,'$1 lessons'],[/^المواد \((\d+)\)$/,'Subjects ($1)'],[/^(\d+) جنيه$/,'$1 EGP'],[/^اشتراكك لحد (.+)$/,'Subscribed until $1'],
+[/^📶 السؤال رقم \((\d+)\)$/,'📶 Question $1'],[/^سؤال (\d+) من (\d+)$/,'Question $1 of $2'],
+[/^🔁 امتحن تاني \(فاضلك (\d+)\)$/,'🔁 Try again ($1 left)'],[/^أحسن درجة: (\d+) من (\d+)$/,'Best score: $1 of $2'],[/^درجتك: (\d+) من (\d+)$/,'Your score: $1 of $2'],[/^أحسن درجة$/,'Best score'],[/^درجتك$/,'Your score'],[/^: (\d+) من (\d+)$/,': $1 of $2'],[/^الوقت (\d+) دقيقة، بيبدأ أول ما تدوس\.$/,'Time: $1 min, starts when you tap.'],[/^خلصت الـ (\d+) محاولات\.$/,'All $1 attempts used.'],
+[/^(\d+) سؤال · الوقت (\d+) دقيقة ·$/,'$1 questions · $2 minutes ·'],[/^(\d+) سؤال · من غير وقت · ليك (\d+) محاولات$/,'$1 questions · no time limit · $2 attempts'],[/^لازم نص الدرجة على الأقل عشان تنجح( · ليك 3 محاولات)?$/,(m,a)=>'You need at least half to pass'+(a?' · 3 attempts':'')],
+[/^اختبارات نجحت فيها: (\d+)( · متوسط درجاتك: (\d+%))?$/,(m,a,b,c)=>`Quizzes passed: ${a}`+(c?` · average: ${c}`:'')],[/^(\d+) محتوى · (\d+) اختبار$/,'$1 items · $2 quizzes'],
+[/^(\d+) من (\d+) · ✅ صح (\d+) · ❌ غلط (\d+)$/,'$1 of $2 · ✅ $3 right · ❌ $4 wrong'],[/^(\d+) من (\d+)$/,'$1 of $2'],[/^· ✅ صح (\d+) · ❌ غلط (\d+)$/,'· ✅ $1 right · ❌ $2 wrong'],[/^(.+) · (\d+) من (\d+) · (ناجح|لسه ما نجحتش)$/,(m,a,x,y,z)=>`${a} · ${x} of ${y} · ${z==='ناجح'?'Passed':'Not passed yet'}`],[/^([❌✅]) سؤال (\d+)$/,'$1 Question $2'],
+[/^السعر: (.+)$/,'Price: $1'],[/^الاشتراك في (.+)$/,'Subscribe to $1'],[/^3️⃣ بعد ما تبعت الصورة.*$/,'3️⃣ After you send it, the teacher will renew your subscription 🔄'],[/^3️⃣ طلبك اتبعت.*$/,'3️⃣ Request sent, waiting for the teacher to confirm ⏳'],[/^3️⃣ بعد التحويل.*$/,'3️⃣ After paying, send your subscription request'],
+[/^✅ تم قبولك في مادة (.+)$/,'✅ You were accepted in $1'],[/^🆕 جديد في (.+?): (.+)$/,'🆕 New in $1: $2'],[/^📝 اختبار جديد في (.+?): (.+)$/,'📝 New quiz in $1: $2'],[/^🔔 عندك (\d+) إشعارات جديدة$/,'🔔 You have $1 new notifications'],
+[/^فيه (\d+) سؤال من غير إجابة\. (تسلّم.*)$/,"$1 questions are unanswered. Submit? You can't change them afterwards"],[/^الرقم ده عنده حساب\. دوس$/,'This number already has an account. Tap']];
+function tr(x){const s=String(x), k=s.trim(); if(!/[\u0600-\u06FF]/.test(k)) return s; if(D[k]) return s.replace(k,()=>D[k]);
+  for(const [re,to] of P) if(re.test(k)){const out=k.replace(re,to); if(out!==k) return s.replace(k,()=>out)} return s}
+const KEEP='.xtext,.code,.newsbox,.viewer>h2,.viewer>p,.lec b,.xq bdi,.opt bdi,.opt,.dua,#siteName,#teacher,#wm,textarea,script,style';
+function translate(root){if(!EN()) return;
+  if(root.nodeType===3){const p=root.parentElement;
+    if(p&&p.matches('.xtitle h2')){const v=root.nodeValue.replace(/^امتحان (.+)$/,'$1 exam'); if(v!==root.nodeValue) root.nodeValue=v; return}
+    if(p&&p.matches('.xtitle small')){const v=root.nodeValue.replace(/^محتوى عام - /,'General - '); if(v!==root.nodeValue) root.nodeValue=v; return}
+    if(p&&!p.closest(KEEP.replace('.opt,',''))&&!(p.matches('.opt')&&!p.matches('small'))){const v=tr(root.nodeValue); if(v!==root.nodeValue) root.nodeValue=v} return}
+  if(root.nodeType!==1) return;
+  [root,...root.querySelectorAll('[placeholder],[aria-label],[title]')].forEach(e=>['placeholder','aria-label','title'].forEach(a=>{const o=e.getAttribute?.(a); if(o){const v=tr(o); if(v!==o) e.setAttribute(a,v)}}));
+  const w=document.createTreeWalker(root,4), list=[]; while(w.nextNode()) list.push(w.currentNode); list.forEach(translate)}
+function applyLang(){const en=EN(), h=document.documentElement; h.lang=en?'en':'ar'; h.dir=en?'ltr':'rtl'; if(en) translate(document.body)}
+new MutationObserver(ms=>{if(!EN()) return; ms.forEach(m=>m.type==='characterData'?translate(m.target):m.addedNodes.forEach(translate))}).observe(document.body,{subtree:true,childList:true,characterData:true});
+for(const f of ['alert','confirm']){const raw=window[f].bind(window); window[f]=m=>raw(EN()?tr(m):m)}
+addEventListener('hashchange',applyLang); applyLang();
 addEventListener('hashchange',()=>{view='home';$('drawer').hidden=true;route()}); route();
 </script>
 </body>
