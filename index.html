@@ -106,7 +106,7 @@ main{padding-bottom:96px}#toast{bottom:88px}
 .unit small{display:block;color:var(--mute);font-weight:400}.kindh{margin:18px 0 8px}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--brand)}
 .qimg{display:block;max-width:100%;border-radius:12px;margin-top:8px;background:#fff}
-.clock{position:fixed;left:8px;top:10px;z-index:16;background:var(--card);color:var(--ink);border:2px solid var(--brand);border-radius:99px;padding:3px 12px;font-weight:800;font-size:.9rem;box-shadow:0 4px 14px #0003;direction:ltr}
+.clock{position:fixed;left:8px;top:calc(var(--head,0px) + 8px);z-index:16;background:var(--card);color:var(--ink);border:2px solid var(--brand);border-radius:99px;padding:3px 12px;font-weight:800;font-size:.9rem;box-shadow:0 4px 14px #0003;direction:ltr}
 .clock.low{border-color:#ef4444;color:#ef4444}
 form[data-quiz] [hidden]{display:none!important}
 body:has(form[data-quiz]) #wafab{display:none}
@@ -116,15 +116,18 @@ body:has(form[data-quiz]) #wafab{display:none}
 .play{display:block;width:100%;aspect-ratio:16/9;margin-top:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:16px;font-size:1.1rem}
 .play span{display:block;font-size:2.6rem;line-height:1.2}
 #splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:24px;
-  background:radial-gradient(circle at 50% 35%,#4338ca,#1e1b4b 65%,#0b0a23);transition:opacity .5s,transform .5s;animation:gone .1s 7s forwards}
+  background:radial-gradient(circle at 50% 35%,#4338ca,#1e1b4b 65%,#0b0a23);transition:opacity .5s,transform .5s;animation:gone .1s 12s forwards}
 #splash.out{opacity:0;transform:scale(1.08);pointer-events:none}@keyframes gone{to{visibility:hidden}}
 #splash .ring{width:168px;height:168px;border-radius:50%;padding:5px;position:relative;animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}
 #splash .ring:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#22d3ee,#a78bfa,#f472b6,#22d3ee);animation:spin 2s linear infinite}
 #splash img{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#1e1b4b}
 #splash h2{margin:12px 0 0;font-size:1.8rem;animation:up .6s .3s both}#splash p{margin:0;opacity:.8;animation:up .6s .5s both}
-#splash .load{width:150px;height:5px;border-radius:99px;background:#ffffff2b;overflow:hidden;margin-top:14px}#splash .load i{display:block;height:100%;background:#22d3ee;animation:fill 1.8s ease both}
+#splash .load{width:150px;height:5px;border-radius:99px;background:#ffffff2b;overflow:hidden;margin-top:14px}#splash .load i{display:block;height:100%;background:#22d3ee;animation:fill 3.6s ease both}
 @keyframes pop{from{opacity:0;transform:scale(.4)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes up{from{opacity:0;transform:translateY(16px)}}@keyframes fill{from{width:0}}
 @media(prefers-reduced-motion:reduce){#splash,#splash *,#splash *:before{animation-name:none}#splash{transition:none}}
+header{position:sticky;top:0;z-index:9;box-shadow:0 4px 16px #0003}
+@media(max-width:600px){header{padding:10px 12px}header .avatar{width:56px;height:56px}}
+.asst [data-del],.asst [data-edit],.asst [data-move],.asst label:has(+select[data-move]),.asst .wa,.asst .stats{display:none}
 @media(prefers-reduced-motion:reduce){.qstep{animation:none}}
 .lead{display:flex;gap:12px;align-items:center}.lead.me{border:2px solid var(--brand)}.lead .medal{font-size:1.5rem;width:40px;text-align:center}
 .unit.locked{opacity:.55}.unit.locked .num{background:var(--mute)}
@@ -176,7 +179,7 @@ const MY_PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQ
 (()=>{const el=document.getElementById('splash');let seen;try{seen=JSON.parse(localStorage.getItem('splash'))}catch{}
   document.getElementById('splashImg').src=seen?.photo||MY_PHOTO;
   if(seen){document.getElementById('splashName').textContent=seen.name;document.getElementById('splashBy').textContent=seen.by}
-  const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),600)};el.onclick=close;setTimeout(close,2200)})();
+  const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),600)};el.onclick=close;setTimeout(close,4000)})();
 // تثبيت المنصة كتطبيق
 let installEvent=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -186,6 +189,8 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-install]
   if(installEvent){const ev=installEvent;installEvent=null;ev.prompt();await ev.userChoice.catch(()=>{});return}
   const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
   alert(standalone()?'التطبيق متثبت عندك بالفعل ✅':ios?'على الآيفون:\n1. افتح المنصة من Safari\n2. دوس زرار المشاركة ⬆️\n3. اختار "إضافة إلى الشاشة الرئيسية"':'لو التطبيق متثبت هتلاقي أيقونته على جهازك.\nلو لأ: افتح المنصة من Chrome، ودوس ⋮ واختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".')});
+// ارتفاع الشريط الثابت، عشان العداد ينزل تحته
+new ResizeObserver(()=>document.documentElement.style.setProperty('--head',document.querySelector('header').offsetHeight+'px')).observe(document.querySelector('header'));
 const DEMO = !SUPABASE_URL || !SUPABASE_KEY;
 const sb = DEMO ? null : supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById('app');
@@ -225,7 +230,7 @@ const save = d => store.set('demo2',d);
 const api = DEMO ? {
   async settings(){return demoDB().settings},
   async register(name,phone,gov,pass){const d=demoDB();if(d.students.some(x=>x.phone===phone)) throw new Error('exists');
-    const s={id:uid(),name,phone,governorate:gov,pass,token:uid(),created_at:new Date().toISOString()};d.students.push(s);save(d);return s.token},
+    const s={id:uid(),name,phone,governorate:gov,pass,approved:true,token:uid(),created_at:new Date().toISOString()};d.students.push(s);save(d);return s.token},
   async login(phone,pass){const s=demoDB().students.find(x=>x.phone===phone&&x.pass===pass);return s?s.token:null},
   async changePass(t,old,nw){const d=demoDB();const s=d.students.find(x=>x.token===t);if(s.pass&&s.pass!==old) throw new Error('wrong_old');s.pass=nw;save(d)},
   async setPass(id,nw){const d=demoDB();const s=d.students.find(x=>x.id===id);s.pass=nw;s.token=uid();save(d)},
@@ -233,22 +238,25 @@ const api = DEMO ? {
       return !list.slice(0,i).filter(x=>x.subject_id===list[i].subject_id).some(x=>(d.quizzes||[]).some(q=>q.unit_id===x.id&&!passed((d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===sid))))};const me=d.students.find(s=>s.token===t);if(!me) return null;if(!me.approved) return {pending:true,me};
     const st=id=>{const e=(d.enrollments||[]).find(e=>e.student_id===me.id&&e.subject_id===id);return e?(e.approved?(e.expires_at&&new Date(e.expires_at)<new Date()?'expired':'approved'):'pending'):'none'};
     return {me,subjects:d.subjects.map(s=>({...s,status:st(s.id),lesson_count:d.lessons.filter(l=>l.subject_id===s.id).length})),lessons:d.lessons.filter(l=>st(l.subject_id)==='approved'&&open_(me.id,l.unit_id)),units:(d.units||[]).filter(u=>st(u.subject_id)==='approved').map(u=>({...u,locked:!open_(me.id,u.id)})),news:[...(d.announcements||[])].reverse().slice(0,10),
-      quizzes:(d.quizzes||[]).filter(q=>st(q.subject_id)==='approved'&&open_(me.id,q.unit_id)).map(q=>({...q,count:q.questions.length,questions:q.minutes&&!passed((d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id))?[]:q.questions.map(({a,...x})=>x),result:(d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id)||null}))}},
+      quizzes:(d.quizzes||[]).filter(q=>st(q.subject_id)==='approved'&&open_(me.id,q.unit_id)).map(q=>({...q,count:q.questions.length,questions:q.minutes?[]:q.questions.map(({a,...x})=>x),result:(d.quiz_results||[]).find(r=>r.quiz_id===q.id&&r.student_id===me.id)||null}))}},
   async review(t){const d=demoDB();const me=d.students.find(s=>s.token===t);return (d.quiz_results||[]).filter(r=>r.student_id===me.id).map(r=>{const q=d.quizzes.find(x=>x.id===r.quiz_id);if(!q)return null;
-    return {quiz_id:q.id,title:q.title,subject_id:q.subject_id,unit_id:q.unit_id,score:r.score,total:r.total,attempts:r.attempts,wrong:r.wrong,answers:r.answers,questions:q.questions.map(({a,...x})=>x),key:passed(r)||usedUp(r)?q.questions.map(x=>x.a):null}}).filter(Boolean)},
+    return {quiz_id:q.id,title:q.title,subject_id:q.subject_id,unit_id:q.unit_id,score:r.score,total:r.total,attempts:r.attempts,wrong:r.wrong,answers:r.answers,questions:q.questions.map(({a,...x})=>x),key:q.questions.map(x=>x.a)}}).filter(Boolean)},
   async startQuiz(t,qid){const d=demoDB();const me=d.students.find(s=>s.token===t),q=d.quizzes.find(x=>x.id===qid);d.quiz_starts=d.quiz_starts||{};const k=qid+me.id;d.quiz_starts[k]=d.quiz_starts[k]||Date.now();save(d);
     return {left:Math.max(0,Math.floor(q.minutes*60-(Date.now()-d.quiz_starts[k])/1000)),questions:q.questions.map(({a,...x})=>x)}},
   async markView(t,uid_){const d=demoDB();const me=d.students.find(s=>s.token===t);d.unit_views=d.unit_views||[];if(!d.unit_views.some(v=>v.unit_id===uid_&&v.student_id===me.id)) d.unit_views.push({id:uid(),unit_id:uid_,student_id:me.id});save(d)},
+  async updateQuiz(id,row){const d=demoDB();const q=d.quizzes.find(x=>x.id===id);Object.assign(q,row);
+    (d.quiz_results||[]).filter(r=>r.quiz_id===id&&r.answers&&r.answers.length===q.questions.length).forEach(r=>{r.wrong=q.questions.map((x,i)=>x.a===r.answers[i]?null:i).filter(i=>i!==null);r.total=q.questions.length;r.score=r.total-r.wrong.length});save(d)},
   async setUnit(table,id,unit){const d=demoDB();d[table].find(x=>x.id===id).unit_id=unit;save(d)},
   async submitQuiz(t,qid,ans){const d=demoDB();const me=d.students.find(s=>s.token===t),q=d.quizzes.find(x=>x.id===qid);const wrong=q.questions.map((x,i)=>x.a===ans[i]?null:i).filter(i=>i!==null);
     d.quiz_results=d.quiz_results||[];const res={quiz_id:qid,student_id:me.id,score:q.questions.length-wrong.length,total:q.questions.length,wrong};const old=d.quiz_results.find(r=>r.quiz_id===qid&&r.student_id===me.id);
-    if(!old) d.quiz_results.push({id:uid(),...res,attempts:1});else if(!passed(old)&&(old.attempts||1)<3) Object.assign(old,res,{attempts:(old.attempts||1)+1});
-    if(!old||!passed(old)||old.wrong===wrong) d.quiz_results.find(r=>r.quiz_id===qid&&r.student_id===me.id).answers=ans;if(d.quiz_starts) delete d.quiz_starts[qid+me.id];save(d)},
+    if(!old) d.quiz_results.push({id:uid(),...res,answers:ans,attempts:1});else if((old.attempts||1)<TRIES) Object.assign(old,res.score>=old.score?{...res,answers:ans}:{},{attempts:(old.attempts||1)+1});
+    if(d.quiz_starts) delete d.quiz_starts[qid+me.id];save(d)},
   async join(t,sid){const d=demoDB();const me=d.students.find(s=>s.token===t);d.enrollments=d.enrollments||[];if(!d.enrollments.some(e=>e.student_id===me.id&&e.subject_id===sid)) d.enrollments.push({id:uid(),student_id:me.id,subject_id:sid,approved:false});save(d)},
   async approveJoin(id){const d=demoDB();const e=d.enrollments.find(e=>e.id===id),days=d.subjects.find(x=>x.id===e.subject_id).days;e.approved=true;e.expires_at=days?new Date(Date.now()+days*864e5).toISOString():null;save(d)},
   async setDays(id,days){const d=demoDB();d.subjects.find(x=>x.id===id).days=days;save(d)},
   async renew(id,until){const d=demoDB();d.enrollments.find(e=>e.id===id).expires_at=until;save(d)},
   async isAdmin(){return true},
+  async role(){return store.get('demoRole','admin')},
   async adminData(){const d=demoDB();d.enrollments=d.enrollments||[];return d},
   async add(table,row){const d=demoDB();d[table]=d[table]||[];d[table].push({id:uid(),...row});save(d)},
   async remove(table,id){const d=demoDB();d[table]=(d[table]||[]).filter(x=>x.id!==id);if(table==='students'||table==='subjects')d.enrollments=(d.enrollments||[]).filter(e=>e[table.slice(0,-1)+'_id']!==id);if(table==='subjects')d.lessons=d.lessons.filter(l=>l.subject_id!==id);save(d)},
@@ -265,6 +273,7 @@ const api = DEMO ? {
   async changePass(t,old,nw){check(await sb.rpc('change_password',{p_token:t,p_old:old,p_new:nw}))},
   async setPass(id,nw){check(await sb.rpc('admin_set_password',{p_id:id,p_new:nw}))},
   async content(t){return check(await sb.rpc('get_content',{p_token:t}))},
+  async updateQuiz(id,row){if(!check(await sb.from('quizzes').update(row).eq('id',id).select('id')).length) throw new Error('التعديل ما اتحفظش')},
   async startQuiz(t,q){return check(await sb.rpc('start_quiz',{p_token:t,p_quiz:q}))},
   async markView(t,u){check(await sb.rpc('mark_view',{p_token:t,p_unit:u}))},
   async setUnit(table,id,unit){check(await sb.from(table).update({unit_id:unit}).eq('id',id))},
@@ -273,14 +282,19 @@ const api = DEMO ? {
     check(r)},
   async review(t){return check(await sb.rpc('get_review',{p_token:t}))},
   async join(t,sid){check(await sb.rpc('request_join',{p_token:t,p_subject:sid}))},
-  async approveJoin(id){check(await sb.from('enrollments').update({approved:true}).eq('id',id))},
+  async approveJoin(id){if(myRole==='assistant') return check(await sb.rpc('assistant_approve_join',{p_id:id}));check(await sb.from('enrollments').update({approved:true}).eq('id',id))},
+  async role(){const {data}=await sb.auth.getSession();if(!data.session) return myRole=null;
+    if(check(await sb.rpc('is_admin'))) return myRole='admin';
+    const r=await sb.rpc('is_assistant');return myRole=r.data?'assistant':null},
   async isAdmin(){const {data}=await sb.auth.getSession();return data.session ? check(await sb.rpc('is_admin')) : false},
   async adminData(){
+    if(myRole==='assistant') return {...check(await sb.rpc('assistant_data')),quiz_results:[],announcements:[],unit_views:[],assistants:[]};
     const all=async(t,asc)=>{let out=[];for(let i=0;;i+=1000){const r=check(await sb.from(t).select('*').order('created_at',{ascending:asc}).order('id').range(i,i+999));out=out.concat(r);if(r.length<1000)return out}};
     const [subjects,lessons,students,enrollments,settings]=await Promise.all([all('subjects',true),all('lessons',true),all('students',false),all('enrollments',true),this.settings()]);
     const opt=(t,asc)=>all(t,asc).catch(x=>{console.error(x);return []}); // لو لسه كود SQL الجديد ما اتنفذش
     const [announcements,quizzes,quiz_results,units,unit_views]=await Promise.all([opt('announcements',false),opt('quizzes',true),opt('quiz_results',false),opt('units',true),opt('unit_views',true)]);
-    return {subjects,lessons,students,enrollments,settings,announcements,quizzes,quiz_results,units,unit_views}},
+    const assistants=await opt('assistants',true);
+    return {subjects,lessons,students,enrollments,settings,announcements,quizzes,quiz_results,units,unit_views,assistants}},
   async add(table,row){check(await sb.from(table).insert(row))},
   async remove(table,id){check(await sb.from(table).delete().eq('id',id))},
   async setDays(id,days){check(await sb.from('subjects').update({days}).eq('id',id))},
@@ -288,7 +302,7 @@ const api = DEMO ? {
   async setPrice(id,price){check(await sb.from('subjects').update({price}).eq('id',id))},
   async setImage(id,url){check(await sb.from('subjects').update({image:url}).eq('id',id))},
   async removeFiles(urls){const names=urls.map(u=>String(u||'').split('/object/public/files/')[1]).filter(Boolean);if(names.length) check(await sb.storage.from('files').remove(names))},
-  async approve(id,v){check(await sb.from('students').update({approved:v}).eq('id',id))},
+  async approve(id,v){if(myRole==='assistant') return check(await sb.rpc('assistant_approve',{p_id:id}));check(await sb.from('students').update({approved:v}).eq('id',id))},
   async saveSettings(s){check(await sb.from('settings').update(s).eq('id',1))},
   async upload(file){const path=uid()+'.'+(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
     check(await sb.storage.from('files').upload(path,file));return sb.storage.from('files').getPublicUrl(path).data.publicUrl}
@@ -420,7 +434,6 @@ function syncNotes(data,teacher){
   const quizzes=data.quizzes||[], news=data.news||[];
   const add=(text,go)=>fresh.push({text,go,at:Date.now(),read:false});
   if(!data.pending){
-    if(!n.approved) add(`🎉 تمت موافقة ${teacher} على حسابك`,'home');
     n.approved=true;
     const mine=data.subjects.filter(x=>x.status==='approved');
     mine.forEach(x=>{const ls=data.lessons.filter(l=>l.subject_id===x.id);
@@ -482,7 +495,7 @@ async function student(){
     if(v==='me') return profile();
     if(v==='grades') return grades();
     if(v==='pay') return prices();
-    if(data.pending){$('bell').hidden=false;app.innerHTML='<div class="card narrow"><h2>طلبك وصل ⏳</h2><p>مستني موافقة المهندس. أول ما يوافق هتظهر لك المواد.</p><button class="full" id="again">تحديث</button></div>';$('again').onclick=route;return}
+    if(data.pending){$('bell').hidden=false;app.innerHTML='<div class="card narrow"><h2>حسابك موقوف ⛔</h2><p>تواصل مع المهندس عشان يشغله تاني.</p><button class="full" id="again">تحديث</button></div>';$('again').onclick=route;return}
     const s=data.subjects.find(x=>x.id===v&&x.status==='approved'); if(s) return open(s); view='home'; home()};
   $('drawer').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
     if(b.dataset.go!=='out') return show(b.dataset.go);
@@ -490,13 +503,16 @@ async function student(){
   const profile=()=>{const m=data.me, all=data.subjects||[];
     const mine=all.filter(x=>x.status==='approved'), wait=all.filter(x=>x.status==='pending');
     const info=(k,v)=>`<div class="info"><span class="muted">${k}</span><b>${v}</b></div>`;
-    app.innerHTML=`<div class="card" style="text-align:center"><div class="initial">${esc(m.name.charAt(0))}</div><h2>${esc(m.name)}</h2><span class="muted">${data.pending?'⏳ الحساب مستني الموافقة':'✅ حساب مفعل'}</span></div>
+    app.innerHTML=`<div class="card" style="text-align:center"><div class="initial">${esc(m.name.charAt(0))}</div><h2>${esc(m.name)}</h2><span class="muted">${data.pending?'⛔ الحساب موقوف':'✅ حساب مفعل'}</span></div>
     <div class="stats"><div class="card"><b>${mine.length}</b><span class="muted">مواد مشترك فيها</span></div><div class="card"><b>${wait.length}</b><span class="muted">طلبات مستنية</span></div></div>
     <div class="card"><h2>بياناتي</h2>${info('التليفون',`<bdi>${esc(m.phone)}</bdi>`)}${info('المحافظة',esc(m.governorate||'—'))}${info('تاريخ التسجيل',esc(new Date(m.created_at).toLocaleDateString('ar-EG')))}</div>
     <form class="card" id="cp"><h2>كلمة السر 🔐</h2><label for="old">الحالية (سيبها فاضية لو لسه ما عملتش واحدة)</label><input id="old" type="password" dir="ltr" autocomplete="current-password"><label for="nw">الجديدة (6 على الأقل)</label><input id="nw" type="password" required minlength="6" maxlength="60" dir="ltr" autocomplete="new-password"><button class="full">حفظ كلمة السر</button><p id="cpm" class="muted"></p></form>
     <div class="card"><h2>موادي</h2>${[...mine,...wait].map(x=>`<div class="info"><div style="flex:1;min-width:0"><b>${esc(x.icon)} ${esc(x.name)}</b>${x.status==='approved'?`<br>${progressBar(progress(data,x.id))}`:''}</div>${x.status==='approved'?`<button data-mine="${esc(x.id)}">دخول</button>`:'<span class="muted">⏳ مستني الموافقة</span>'}</div>`).join('')||'<p class="muted">لسه مش مشترك في أي مادة</p>'}</div>`;
     app.querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>show(b.dataset.mine));
     $('cp').onsubmit=async ev=>{ev.preventDefault();try{await api.changePass(t,$('old').value,$('nw').value);$('cp').reset();$('cpm').textContent='اتحفظت ✅'}catch(x){$('cpm').textContent=x.message.includes('wrong_old')?'كلمة السر الحالية غلط':'حصلت مشكلة، جرب تاني'}}};
+  const sheet=(r,label,back)=>{app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">${label}</button></div><div class="card"><h2>${esc((data.units||[]).find(u=>u.id===r.unit_id)?.title||'محتوى عام')}: ${esc(r.title)}</h2><p><b>${Number(r.score)} من ${Number(r.total)}</b> · ✅ صح ${Number(r.score)} · ❌ غلط ${Number(r.total)-Number(r.score)}</p>${r.key?'':'<p class="muted">الإجابات الصح هتظهر لما تنجح أو تخلص محاولاتك.</p>'}</div>${(r.questions||[]).map((q,i)=>{const bad=r.wrong.includes(i), mine=r.answers?.[i];
+        return `<div class="card"><p><b>${bad?'❌':'✅'} ${i+1}. ${esc(q.q)}</b></p>${qImg(q)}${q.o.map((o,j)=>{const right=r.key&&r.key[i]===j, chose=mine===j;return `<div class="opt ${right?'good':chose&&bad?'bad':chose?'good':''}">${esc(o)}${chose?'<small>إجابتك</small>':''}${right&&!chose?'<small>الإجابة الصح</small>':''}</div>`}).join('')}${r.answers&&!(mine>=0)?'<p class="muted">ما جاوبتش على السؤال ده</p>':''}</div>`}).join('')}`;
+      $('back').onclick=()=>{scrollTo(0,0);back()}};
   const grades=async()=>{app.innerHTML='<p class="card muted">لحظة…</p>';
     let list; try{list=await api.review(t)}catch(x){console.error(x);if(view==='grades') app.innerHTML='<p class="card">مش قادر أجيب الدرجات دلوقتي، جرب تاني</p>';return}
     if(view!=='grades') return;
@@ -504,9 +520,7 @@ async function student(){
     const all=()=>{const groups=(data.subjects||[]).map(x=>[x,list.filter(r=>r.subject_id===x.id)]).filter(g=>g[1].length);
       app.innerHTML=`<div class="row between"><h2>📊 درجاتي</h2><button class="ghost" id="back">→ المواد</button></div>${groups.map(([x,rs])=>`<h3 class="kindh">${esc(x.icon)} ${esc(x.name)}</h3>${rs.map(r=>`<button class="unit card" data-r="${esc(r.quiz_id)}"><span class="num">${passed(r)?'✓':'✗'}</span><span><b>${esc(unitName(r))}</b><small>${esc(r.title)} · ${Number(r.score)} من ${Number(r.total)} · ${passed(r)?'ناجح':'لسه ما نجحتش'}</small></span></button>`).join('')}`).join('')||'<p class="card muted">لسه ما امتحنتش</p>'}`;
       $('back').onclick=()=>show('home'); app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{scrollTo(0,0);fade();one(list.find(r=>String(r.quiz_id)===b.dataset.r))})};
-    const one=r=>{app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="ghost" id="back">→ درجاتي</button></div><div class="card"><h2>${esc(unitName(r))}: ${esc(r.title)}</h2><p><b>${Number(r.score)} من ${Number(r.total)}</b> · ✅ صح ${Number(r.score)} · ❌ غلط ${Number(r.total)-Number(r.score)}</p>${r.key?'':'<p class="muted">الإجابات الصح هتظهر لما تنجح أو تخلص محاولاتك.</p>'}</div>${(r.questions||[]).map((q,i)=>{const bad=r.wrong.includes(i), mine=r.answers?.[i];
-        return `<div class="card"><p><b>${bad?'❌':'✅'} ${i+1}. ${esc(q.q)}</b></p>${qImg(q)}${q.o.map((o,j)=>{const right=r.key&&r.key[i]===j, chose=mine===j;return `<div class="opt ${right?'good':chose&&bad?'bad':chose?'good':''}">${esc(o)}${chose?'<small>إجابتك</small>':''}${right&&!chose?'<small>الإجابة الصح</small>':''}</div>`}).join('')}${r.answers&&!(mine>=0)?'<p class="muted">ما جاوبتش على السؤال ده</p>':''}</div>`}).join('')}`;
-      $('back').onclick=()=>{scrollTo(0,0);all()}};
+    const one=r=>sheet(r,'→ درجاتي',all);
     all()};
   const join=async(id,btn)=>{btn.disabled=true;try{await api.join(t,id);view='home';await route()}catch(x){btn.disabled=false;alert('حصلت مشكلة، جرب تاني')}};
   const pay=s=>{view='pay';scrollTo(0,0);const asked=s.status==='pending', again=s.status==='expired';
@@ -534,11 +548,10 @@ async function student(){
     const seedOf=(q,n)=>`${data.me.phone}|${q.id}|${n}`, tries=q=>q.result?(q.result.attempts||1):0;
     const paper=(q,qs_)=>shuffled(qs_.length,seedOf(q,tries(q))).map((i,pos)=>{const x=qs_[i];return `<div class="qstep" data-step="${pos}" hidden><p class="muted">سؤال ${pos+1} من ${qs_.length}</p><div class="dots"><i style="width:${(pos+1)*100/qs_.length}%"></i></div><p><b>${esc(x.q)}</b></p>${qImg(x)}${shuffled(x.o.length,seedOf(q,tries(q))+'|'+i).map(j=>`<label class="opt"><input type="radio" name="q${i}-${esc(q.id)}" value="${j}" ${(running[q.id]||opened[q.id])?.picks[i]===j?'checked':''}> ${esc(x.o[j])}</label>`).join('')}</div>`}).join('');
     const quizCard=q=>{
-      const failed=q.result&&!passed(q.result);
-      if(usedUp(q.result)) return `<div class="card"><h2>${esc(q.title)} 🔒</h2><p>خلصت الـ ${TRIES} محاولات. آخر درجة: <b>${Number(q.result.score)} من ${Number(q.result.total)}</b></p><p class="muted">المهندس بس اللي يقدر يفتحلك الاختبار تاني.</p><p><a class="wa" target="_blank" rel="noopener" href="https://wa.me/201109265540?text=${encodeURIComponent(`السلام عليكم باشمهندس، أنا ${data.me.name} (${data.me.phone}) خلصت محاولات اختبار "${q.title}" في مادة ${s.name}، ممكن تفتحهولي؟`)}">📲 اطلب من المهندس</a></p></div>`;
-      if(q.result&&!failed) return `<article class="card"><h2>${esc(q.title)}</h2><p><b>درجتك: ${Number(q.result.score)} من ${Number(q.result.total)}</b></p>${q.result.wrong.length?`<p class="muted">راجع الأسئلة:</p>${q.result.wrong.map(i=>`<p>❌ ${esc(q.questions[i]?.q)}</p>${q.questions[i]?qImg(q.questions[i]):''}`).join('')}`:'<p>ممتاز، كله صح 🎉</p>'}</article>`;
-      const r=running[q.id];
-      const note=failed&&!r?`<div class="card newsbox">❌ درجتك: ${Number(q.result.score)} من ${Number(q.result.total)}. لازم تجيب نص الدرجة على الأقل عشان المحاضرة اللي بعدها تفتح. فاضلك ${TRIES-(q.result.attempts||1)} محاولة. ذاكر وأعد الاختبار 💪${q.result.wrong.length?`<br>الأسئلة الغلط (بترتيب المحاولة اللي فاتت): ${(o=>q.result.wrong.map(i=>o.indexOf(Number(i))+1).sort((x,y)=>x-y).join('، '))(shuffled(Number(q.count||q.questions.length),seedOf(q,tries(q)-1)))}`:''}</div>`:'';
+      const r=running[q.id], left=TRIES-tries(q);
+      if(q.result&&!r&&!opened[q.id]){const ok=passed(q.result), again=left>0?`<button class="ghost full" ${q.minutes?'data-start':'data-begin'}="${esc(q.id)}">🔁 امتحن تاني (فاضلك ${left})</button>`:'';
+        return `<div class="card"><h2>${esc(q.title)} ${ok?'✅':left>0?'❌':'🔒'}</h2><p><b>${tries(q)>1?'أحسن درجة':'درجتك'}: ${Number(q.result.score)} من ${Number(q.result.total)}</b></p><p class="muted">${ok?'ناجح 🎉':'لازم تجيب نص الدرجة على الأقل عشان المحاضرة اللي بعدها تفتح.'}${left>0?q.minutes?` الوقت ${Number(q.minutes)} دقيقة، بيبدأ أول ما تدوس.`:'':` خلصت الـ ${TRIES} محاولات.`}</p><button class="full" data-ans="${esc(q.id)}">👁️ عرض الإجابات</button>${again}${!ok&&left<=0?`<p class="muted">المهندس بس اللي يقدر يفتحلك الاختبار تاني.</p><p><a class="wa" target="_blank" rel="noopener" href="https://wa.me/201109265540?text=${encodeURIComponent(`السلام عليكم باشمهندس، أنا ${data.me.name} (${data.me.phone}) خلصت محاولات اختبار "${q.title}" في مادة ${s.name}، ممكن تفتحهولي؟`)}">📲 اطلب من المهندس</a></p>`:''}</div>`}
+      const note='';
       if(q.minutes&&!r) return note+`<div class="card"><h2>${esc(q.title)}</h2><p class="muted">${Number(q.count)} سؤال · الوقت ${Number(q.minutes)} دقيقة · <br>ليك 3 محاولات<br>الوقت بيبدأ أول ما تدوس، ومش بيقف.</p><button class="full" data-start="${esc(q.id)}">▶️ بدء الاختبار</button></div>`;
       if(!q.minutes&&!opened[q.id]) return note+`<div class="card"><h2>${esc(q.title)}</h2><p class="muted">${Number(q.count||q.questions.length)} سؤال · من غير وقت · ليك ${TRIES} محاولات<br>لازم نص الدرجة على الأقل عشان تنجح</p><button class="full" data-begin="${esc(q.id)}">▶️ بدء الاختبار</button></div>`;
       return note+`<form class="card" data-quiz="${esc(q.id)}"><h2>${esc(q.title)}</h2>${r?`<div class="clock" data-clock="${esc(q.id)}">⏱️</div>`:'<p class="muted">لازم نص الدرجة على الأقل عشان تنجح · ليك 3 محاولات</p>'}${paper(q,r?r.questions:q.questions)}<div class="stepnav"><button type="button" class="ghost" data-prev>→ السابق</button><button type="button" data-next>التالي ←</button><button class="full">إنهاء وتسليم ✅</button></div></form>`};
@@ -554,6 +567,9 @@ async function student(){
       const cheer=qid=>{if(passed((data.quizzes||[]).find(x=>x.id===qid)?.result)) confetti()};
       app.querySelectorAll('[data-video]').forEach(box=>{const l=ls.find(x=>String(x.id)===box.dataset.video);
         box.innerHTML='<button class="play"><span>▶️</span>بدء</button>';box.firstChild.onclick=()=>box.innerHTML=media(l)});
+      app.querySelectorAll('[data-ans]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+        try{const r=(await api.review(t)).find(x=>String(x.quiz_id)===b.dataset.ans);if(!b.isConnected) return;scrollTo(0,0);fade();sheet(r,'→ المحاضرة',()=>lecture(id))}
+        catch(x){console.error(x);b.disabled=false;alert('مش قادر أجيب الإجابات دلوقتي، جرب تاني')}});
       app.querySelectorAll('[data-begin]').forEach(b=>b.onclick=()=>{opened[b.dataset.begin]={picks:[]};delete qpage[b.dataset.begin];lecture(id)});
       const redraw=async()=>{Object.assign(data,await api.content(t));
         if(app.querySelector('[data-lecture]')?.dataset.lecture===(id||'')) lecture(id)};
@@ -584,35 +600,46 @@ async function student(){
   toast(fresh,()=>$('bell').click());
 }
 
+// كل سؤال في فقرة: أول سطر السؤال، وبعده الاختيارات، و* على الصح
+function parseQuestions(text){const items=[],errors=[];
+  // ترقيم السؤال (1) أو 1- ) وترقيم الاختيار (أ) أو a. ) بيتشالوا، من غير ما نلمس معادلة زي 5 - 2
+  const qNum=/^\s*(?:س\s*)?(?:[0-9٠-٩]{1,3}\s*(?:[).]|[-:](?!\s*[0-9٠-٩]))|[A-Fa-fأبجدهو]\s*[).])\s+/, oNum=/^\s*(?:[0-9٠-٩]{1,3}|[A-Fa-fأبجدهو])\s*[).]\s+/;
+  text.replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length).forEach((lines,n)=>{
+    const q=lines[0].replace(qNum,'').trim(), o=[], right=[];
+    lines.slice(1).forEach(l=>{let ok=false;const mark=x=>x.replace(/^[*✓✔]\s*|\s+[*✓✔]$/g,()=>{ok=true;return ''});const v=mark(mark(l).replace(oNum,'')).trim();if(!v)return;if(ok)right.push(o.length);o.push(v)});
+    const bad=!q?'مفيش سؤال':o.length<2?'محتاج اختيارين على الأقل':o.length>6?'أكتر من 6 اختيارات':right.length!==1?'لازم إجابة صح واحدة عليها *':'';
+    if(bad) errors.push(`سؤال ${n+1}: ${bad}`); else items.push({q,o,a:right[0]})});
+  return {items,errors}}
+let myRole=null;
 function adminLogin(){
   $('logout').hidden=true; $('menu').hidden=true;
   app.innerHTML=`<form class="card narrow" id="f"><h2>دخول الأدمن 🔒</h2><label for="m">الإيميل</label><input id="m" type="email" required dir="ltr"><label for="pw">كلمة السر</label><input id="pw" type="password" required dir="ltr"><button class="full">دخول</button><p class="err" id="e"></p></form>`;
   $('f').onsubmit=async ev=>{ev.preventDefault();
     const {error}=await sb.auth.signInWithPassword({email:$('m').value,password:$('pw').value});
     if(error) return $('e').textContent='الإيميل أو كلمة السر غلط';
-    if(!await api.isAdmin()){await sb.auth.signOut();return $('e').textContent='الحساب ده مش أدمن'}
+    if(!await api.role()){await sb.auth.signOut();return $('e').textContent='الحساب ده مش أدمن ولا مساعد'}
     route()};
 }
 
-let tab='dash', draft=[], sel;
+let tab='dash', draft=[], sel, editing=null, editAt=-1;
 async function admin(){
-  if(!await api.isAdmin()) return adminLogin();
+  const role=await api.role(); if(!role) return adminLogin();
+  const asst=role==='assistant'; app.classList.toggle('asst',asst); if(asst&&!['dash','lessons','quiz'].includes(tab)) tab='dash';
   $('menu').hidden=true; $('bell').hidden=true; $('toast').hidden=true;
   logout(async()=>{if(sb) await sb.auth.signOut();location.hash='';route()});
   const d=await api.adminData(); header(d.settings);
   const site=location.origin+location.pathname, boss=d.settings.teacher_name||'المهندس';
   const wa=(phone,text,label='📲 واتساب')=>`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${phone?'2'+String(phone).replace(/\D/g,''):''}?text=${encodeURIComponent(text+'\n'+site)}">${label}</a>`;
-  const tabs=[['dash','🏠 الرئيسية'],['subjects','المواد'],['lessons','المحاضرات'],['students',`الطلاب (${d.students.length})${d.students.some(s=>!s.approved)?' 🔔':''}`],['joins',`طلبات المواد${d.enrollments.some(e=>!e.approved)?' 🔔':''}`],['quiz',`📝 الاختبارات${(d.quiz_results||[]).some(usedUp)?' 🔒':''}`],['stats','📊 الإحصائيات'],['news','📢 الإعلانات'],['settings','الإعدادات']];
+  const tabs=[['dash','🏠 الرئيسية'],['subjects','المواد'],['lessons','المحاضرات'],['students',`الطلاب (${d.students.length})`],['joins',`طلبات المواد${d.enrollments.some(e=>!e.approved)?' 🔔':''}`],['quiz',`📝 الاختبارات${(d.quiz_results||[]).some(usedUp)?' 🔒':''}`],['stats','📊 الإحصائيات'],['news','📢 الإعلانات'],['settings','الإعدادات']].filter(([k])=>!asst||['dash','lessons','quiz'].includes(k)).map(([k,v])=>asst&&k==='dash'?[k,'🏠 طلبات المواد']:[k,v]);
   let h=`<div class="tabs">${tabs.map(([k,v])=>`<button class="${k===tab?'':'ghost'}" data-tab="${k}">${v}</button>`).join('')}</div>`;
   const del=(t,id)=>`<button class="del" data-del="${t}" data-id="${esc(id)}">حذف</button>`;
   if(tab==='dash'){
-    const by=(a,id)=>a.find(x=>x.id===id)||{}, ws=d.students.filter(x=>!x.approved), wj=d.enrollments.filter(x=>!x.approved), stuck=(d.quiz_results||[]).filter(usedUp);
+    const by=(a,id)=>a.find(x=>x.id===id)||{}, isPaid=id=>{const x=by(d.subjects,id);return x.paid||Number(x.price)>0}, wj=d.enrollments.filter(x=>!x.approved), stuck=(d.quiz_results||[]).filter(usedUp);
     const row=(name,sub,btn)=>`<div class="info"><span><b>${esc(name)}</b><br><span class="muted">${esc(sub)}</span></span>${btn}</div>`;
     h+=`<div class="stats"><button class="card" data-goto="students" style="color:var(--ink)"><b>${d.students.length}</b><span class="muted">طالب مسجل</span></button><button class="card" data-goto="subjects" style="color:var(--ink)"><b>${d.subjects.length}</b><span class="muted">مادة</span></button></div>
-    ${ws.length?`<div class="card"><div class="row between"><h2>👤 حسابات مستنياك (${ws.length})</h2>${ws.length>1?'<button id="allOk">قبول الكل</button>':''}</div>${ws.map(x=>row(x.name,`${x.phone} · ${x.governorate||''}`,`<button data-ok="${esc(x.id)}" data-v="1">قبول</button>`)).join('')}</div>`:''}
-    ${wj.length?`<div class="card"><h2>📚 طلبات مواد (${wj.length})</h2>${wj.map(e=>row(by(d.students,e.student_id).name,`${by(d.subjects,e.subject_id).name} · ${money(by(d.subjects,e.subject_id).price)}`,`<button data-join-ok="${esc(e.id)}">قبول</button>`)).join('')}</div>`:''}
+    ${wj.length?`<div class="card"><h2>📚 طلبات مواد (${wj.length})</h2>${wj.map(e=>row(by(d.students,e.student_id).name,`${by(d.subjects,e.subject_id).name} · ${asst?(isPaid(e.subject_id)?'مادة بفلوس، المهندس هو اللي يقبل':'مجانية'):money(by(d.subjects,e.subject_id).price)}`,asst&&isPaid(e.subject_id)?'':`<button data-join-ok="${esc(e.id)}">قبول</button>`)).join('')}</div>`:''}
     ${stuck.length?`<div class="card"><h2>🔒 مقفول عليهم اختبار (${stuck.length})</h2>${stuck.map(r=>row(by(d.students,r.student_id).name,by(d.quizzes||[],r.quiz_id).title,`<button data-del="quiz_results" data-id="${esc(r.id)}">🔓 افتح له</button>`)).join('')}</div>`:''}
-    ${ws.length||wj.length||stuck.length?'':'<p class="card muted">مفيش حاجة مستنياك دلوقتي ✅</p>'}`}
+    ${wj.length||stuck.length?'':'<p class="card muted">مفيش حاجة مستنياك دلوقتي ✅</p>'}`}
   if(tab==='subjects') h+=`<form class="card" id="f"><h2>مادة جديدة</h2><label for="n">اسم المادة</label><input id="n" required><label for="pr">السعر بالجنيه (سيبه 0 لو مجاني)</label><input id="pr" inputmode="numeric" value="0"><label for="ic">رمز (إيموجي)</label><input id="ic" value="📘" maxlength="4"><label for="file">صورة المادة (اختياري)</label><input id="file" type="file" accept="image/*"><button class="full">إضافة</button></form>`+d.subjects.map(s=>`<div class="card"><div class="row between"><div class="row">${cover(s,'cover')}<b>${esc(s.icon)} ${esc(s.name)}</b></div>${del('subjects',s.id)}</div><label>السعر بالجنيه</label><div class="row"><input inputmode="numeric" style="width:130px" value="${Number(s.price)||0}" data-price="${esc(s.id)}"><button class="ghost" data-save-price="${esc(s.id)}">حفظ السعر</button></div><label>${s.image?'تغيير':'إضافة'} الصورة<input type="file" accept="image/*" data-img="${esc(s.id)}"></label></div>`).join('');
   if(!d.subjects.some(x=>x.id===sel)) sel=d.subjects[0]?.id;
   const units=d.units||[], subOpts=d.subjects.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
@@ -637,22 +664,26 @@ async function admin(){
     <h2 class="kindh">👀 فتح المحاضرات</h2>${us.map(u=>block(u.title,new Set(views.filter(v=>v.unit_id===u.id).map(v=>v.student_id)),'فتحها')).join('')||'<p class="card muted">لسه مفيش محاضرات</p>'}
     <h2 class="kindh">📝 الاختبارات</h2>${qz.map(q=>{const rs=res.filter(r=>r.quiz_id===q.id);return block(`${q.title} · المتوسط ${avg(rs)} · نجح ${rs.filter(passed).length}`,new Set(rs.map(r=>r.student_id)),'حلّه')}).join('')||'<p class="card muted">لسه مفيش اختبارات</p>'}
     <div class="card"><div class="row between"><h2>الطلاب</h2><button class="ghost" id="grades">تحميل الدرجات Excel</button></div><table><tr><th>الطالب</th><th>محاضرات فتحها</th><th>متوسطه</th></tr>${studs.map(x=>`<tr><td>${esc(x.name)}</td><td>${views.filter(v=>v.student_id===x.id).length} / ${us.length}</td><td>${avg(res.filter(r=>r.student_id===x.id))}</td></tr>`).join('')}</table></div>`}}
-  if(tab==='students') h+=`<input class="search" id="find" type="search" placeholder="🔍 دوّر بالاسم أو الرقم أو المحافظة"><div class="card"><div class="row between"><h2>بيانات الطلاب</h2><button id="csv" class="ghost">تحميل Excel (CSV)</button></div><table><tr><th>الاسم</th><th>التليفون</th><th>المحافظة</th><th>الحالة</th><th></th></tr>${d.students.map(s=>`<tr data-find="${esc(s.name+' '+s.phone+' '+s.governorate)}"><td>${esc(s.name)}</td><td dir="ltr">${esc(s.phone)}</td><td>${esc(s.governorate)}</td><td><button class="${s.approved?'ghost':''}" data-ok="${esc(s.id)}" data-v="${s.approved?0:1}">${s.approved?'✅ مقبول (إلغاء)':'قبول'}</button> ${s.approved?wa(s.phone,`أهلاً ${s.name} 👋\nتمت موافقة ${boss} على حسابك، تقدر تدخل المنصة دلوقتي:`):''}</td><td><button class="ghost" data-pass="${esc(s.id)}">🔑 كلمة سر</button> ${del('students',s.id)}</td></tr>`).join('')}</table></div>`;
+  if(tab==='students') h+=`<input class="search" id="find" type="search" placeholder="🔍 دوّر بالاسم أو الرقم أو المحافظة"><div class="card"><div class="row between"><h2>بيانات الطلاب</h2><button id="csv" class="ghost">تحميل Excel (CSV)</button></div><table><tr><th>الاسم</th><th>التليفون</th><th>المحافظة</th><th>الحالة</th><th></th></tr>${d.students.map(s=>`<tr data-find="${esc(s.name+' '+s.phone+' '+s.governorate)}"><td>${esc(s.name)}</td><td dir="ltr">${esc(s.phone)}</td><td>${esc(s.governorate)}</td><td><button class="${s.approved?'ghost':''}" data-ok="${esc(s.id)}" data-v="${s.approved?0:1}">${s.approved?'✅ شغال (إيقاف)':'⛔ موقوف (تشغيل)'}</button> ${s.approved?wa(s.phone,`أهلاً ${s.name} 👋`):''}</td><td><button class="ghost" data-pass="${esc(s.id)}">🔑 كلمة سر</button> ${del('students',s.id)}</td></tr>`).join('')}</table></div>`;
   if(tab==='joins'){const by=(a,id)=>a.find(x=>x.id===id)||{};
     const list=[...d.enrollments].sort((a,b)=>a.approved-b.approved);
     h+=`<input class="search" id="find" type="search" placeholder="🔍 دوّر باسم الطالب أو المادة">`+list.map(e=>`<div class="card row between" data-find="${esc(by(d.students,e.student_id).name+' '+by(d.students,e.student_id).phone+' '+by(d.subjects,e.subject_id).name)}"><div><b>${esc(by(d.students,e.student_id).name)}</b><div class="muted">${esc(by(d.subjects,e.subject_id).name)} · ${money(by(d.subjects,e.subject_id).price)}${e.approved&&e.expires_at?(new Date(e.expires_at)<new Date()?` · <b class="err">خلص ${dateAr(e.expires_at)}</b>`:` · لحد ${dateAr(e.expires_at)}`):''}</div></div><div class="row">${e.approved?'✅ '+wa(by(d.students,e.student_id).phone,`أهلاً ${by(d.students,e.student_id).name} 👋\nتم قبولك في مادة ${by(d.subjects,e.subject_id).name}:`):`<button data-join-ok="${esc(e.id)}">قبول</button>`}<button class="del" data-del="enrollments" data-id="${esc(e.id)}">${e.approved?'إلغاء':'رفض'}</button></div></div>`).join('')||'<p class="card muted">مفيش طلبات</p>'}
   if(tab==='news') h+=`<form class="card" id="nf"><h2>إعلان لكل الطلبة</h2><textarea id="nb" rows="3" required maxlength="1000" placeholder="مثال: الحصة اتأجلت ليوم الخميس"></textarea><button class="full">انشر الإعلان</button></form>`+(d.announcements||[]).map(a=>`<div class="card"><p class="newsbox" style="padding-right:10px">${esc(a.body)}</p><div class="row">${wa('',`📢 ${a.body}`,'📲 ابعته واتساب')}${del('announcements',a.id)}</div></div>`).join('');
   if(tab==='quiz'){const stuck=(d.quiz_results||[]).filter(usedUp);
     if(stuck.length) h+=`<div class="card newsbox"><h2>🔒 طلاب مقفول عليهم (${stuck.length})</h2>${stuck.map(r=>{const st=d.students.find(x=>x.id===r.student_id)||{}, q=(d.quizzes||[]).find(x=>x.id===r.quiz_id)||{};return `<div class="info"><span><b>${esc(st.name)}</b><br><span class="muted">${esc(q.title)} · ${esc((d.subjects.find(x=>x.id===q.subject_id)||{}).name)} · ${Number(r.score)} / ${Number(r.total)}</span></span><button data-del="quiz_results" data-id="${esc(r.id)}">🔓 افتح له</button></div>`}).join('')}</div>`}
-  if(tab==='quiz') h+=d.subjects.length?`<form class="card" id="qf"><h2>اختبار جديد</h2><label for="qs">المادة</label><select id="qs">${subOpts}</select><label for="qu">المحاضرة</label><select id="qu">${unitOpts(sel)}</select><label for="qt">عنوان الاختبار</label><input id="qt" maxlength="120"><label for="qm">وقت الاختبار بالدقايق (سيبه 0 من غير وقت)</label><input id="qm" inputmode="numeric" value="0"><div id="qlist"></div>
-    <label for="qq">السؤال</label><textarea id="qq" rows="2"></textarea><label for="qi">صورة للسؤال (اختياري)</label><input id="qi" type="file" accept="image/*">${[0,1,2,3].map(i=>`<label for="o${i}">اختيار ${i+1}${i>1?' (اختياري)':''}</label><input id="o${i}">`).join('')}<label for="qa">الإجابة الصح</label><select id="qa">${[0,1,2,3].map(i=>`<option value="${i}">اختيار ${i+1}</option>`).join('')}</select>
-    <button type="button" class="ghost full" id="qadd">➕ ضيف السؤال</button><button class="full">نشر الاختبار</button></form>`+(d.quizzes||[]).map(q=>{const rs=(d.quiz_results||[]).filter(r=>r.quiz_id===q.id);
-      return `<div class="card"><div class="row between"><h2>${esc(q.title)}</h2>${del('quizzes',q.id)}</div><p class="muted">${esc((d.subjects.find(s=>s.id===q.subject_id)||{}).name)} · ${q.questions.length} سؤال · ${q.minutes?q.minutes+' دقيقة':'من غير وقت'} · حلّه ${rs.length}</p>${rs.map(r=>`<div class="info"><b>${esc((d.students.find(s=>s.id===r.student_id)||{}).name)}</b><span>${Number(r.score)} / ${Number(r.total)} · محاولة ${r.attempts||1} ${usedUp(r)?'🔒':''} <button class="del" data-del="quiz_results" data-id="${esc(r.id)}">${usedUp(r)?'🔓 افتح له':'إعادة المحاولات'}</button></span></div>`).join('')}</div>`}).join(''):'<p class="card">ضيف مادة الأول</p>';
+  const eq=(d.quizzes||[]).find(x=>x.id===editing); if(!eq) editing=null; else sel=eq.subject_id;
+  if(tab==='quiz') h+=d.subjects.length?`<form class="card" id="qf"><h2>${eq?'✏️ تعديل الاختبار':'اختبار جديد'}</h2>${eq&&(d.quiz_results||[]).some(r=>r.quiz_id===eq.id)?'<p class="muted">فيه طلبة حلّوه: تقدر تصلح الكلام والإجابة الصح (الدرجات هتتحسب تاني لوحدها)، بس من غير ما تزود أو تشيل أسئلة أو اختيارات.</p>':''}<label for="qs">المادة</label><select id="qs" ${eq?'disabled':''}>${subOpts}</select><label for="qu">المحاضرة</label><select id="qu">${unitOpts(sel,eq?.unit_id)}</select><label for="qt">عنوان الاختبار</label><input id="qt" maxlength="120" value="${esc(eq?.title||'')}"><label for="qm">وقت الاختبار بالدقايق (سيبه 0 من غير وقت)</label><input id="qm" inputmode="numeric" value="${Number(eq?.minutes)||0}"><div id="qlist"></div>
+    <label for="qq">السؤال</label><textarea id="qq" rows="2"></textarea><label for="qi">صورة للسؤال (اختياري)</label><input id="qi" type="file" accept="image/*">${[0,1,2,3,4,5].map(i=>`<div data-opt="${i}" ${i>3?'hidden':''}><label for="o${i}">اختيار ${i+1}${i>1?' (اختياري)':''}</label><input id="o${i}"></div>`).join('')}<label for="qa">الإجابة الصح</label><select id="qa">${[0,1,2,3,4,5].map(i=>`<option value="${i}">اختيار ${i+1}</option>`).join('')}</select>
+    <button type="button" class="ghost full" id="qadd">➕ ضيف السؤال</button><details style="margin-top:12px"><summary><b>📋 الصق أسئلة كتير مرة واحدة</b></summary><p class="muted">سطر للسؤال، وتحته الاختيارات كل واحد في سطر، وحط * قبل الإجابة الصح. وسيب سطر فاضي بين كل سؤال والتاني.</p><textarea id="bulk" rows="10" dir="auto" placeholder="1) 2+2 = ?&#10;3&#10;*4&#10;5&#10;&#10;2) 3×3 = ?&#10;*9&#10;6"></textarea><button type="button" class="ghost full" id="bulkAdd">ضيف الأسئلة دي</button></details><button class="full">${eq?'💾 حفظ التعديلات':'نشر الاختبار'}</button>${eq?'<button type="button" class="ghost full" id="qcancel">إلغاء التعديل</button>':''}</form>`+(d.quizzes||[]).map(q=>{const rs=(d.quiz_results||[]).filter(r=>r.quiz_id===q.id);
+      return `<div class="card"><div class="row between"><h2>${esc(q.title)}</h2><div class="row"><button type="button" class="ghost" data-edit="${esc(q.id)}">✏️ تعديل</button>${del('quizzes',q.id)}</div></div><p class="muted">${esc((d.subjects.find(s=>s.id===q.subject_id)||{}).name)} · ${q.questions.length} سؤال · ${q.minutes?q.minutes+' دقيقة':'من غير وقت'} · حلّه ${rs.length}</p>${rs.map(r=>`<div class="info"><b>${esc((d.students.find(s=>s.id===r.student_id)||{}).name)}</b><span>${Number(r.score)} / ${Number(r.total)} · محاولة ${r.attempts||1} ${usedUp(r)?'🔒':''} <button class="del" data-del="quiz_results" data-id="${esc(r.id)}">${usedUp(r)?'🔓 افتح له':'إعادة المحاولات'}</button></span></div>`).join('')}</div>`}).join(''):'<p class="card">ضيف مادة الأول</p>';
   if(tab==='settings') h+=`<form class="card" id="f"><h2>شكل الموقع</h2><label for="n">اسم الموقع</label><input id="n" required value="${esc(d.settings.site_name)}"><label for="t">اسمك</label><input id="t" value="${esc(d.settings.teacher_name)}"><label for="pay">بيانات الدفع اللي هتظهر للطالب</label><textarea id="pay" rows="3" placeholder="مثال: فودافون كاش: 010xxxxxxxx">${esc(d.settings.pay_info||'')}</textarea><label>لون المنصة</label><div class="swatches">${Object.entries(PALETTE).map(([k,c])=>`<label title="${k||'الأساسي'}"><input type="radio" name="color" value="${k}" ${(d.settings.color||'')===k?'checked':''}><i style="background:linear-gradient(135deg,${c[0]},${c[1]})"></i></label>`).join('')}</div><label for="file">صورتك</label><input id="file" type="file" accept="image/*"><button class="full">حفظ</button></form>`;
+  if(tab==='settings') h+=`<form class="card" id="af"><h2>🧑‍💼 المساعدين</h2><p class="muted">المساعد يقبل طلبات المواد المجانية ويرفع المحتوى بس. ما يشوفش الأسعار، وما يقدرش يمسح أو يعدل. اعمل له حساب في Supabase الأول، وبعدين اكتب إيميله هنا.</p>${(d.assistants||[]).map(a=>`<div class="info"><span dir="ltr">${esc(a.email)}</span>${del('assistants',a.id)}</div>`).join('')}<label for="am">إيميل المساعد</label><input id="am" type="email" required dir="ltr"><button class="full">إضافة مساعد</button></form>`;
   app.innerHTML=h;
-  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;fade();route()});
+  if($('af')) $('af').onsubmit=async ev=>{ev.preventDefault();try{await api.add('assistants',{email:$('am').value.trim().toLowerCase()});route()}catch(x){alert('مشكلة: '+x.message)}};
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(editing){editing=null;draft=[]}editAt=-1;fade();route()});
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm(b.dataset.del==='quiz_results'?'تفتح للطالب 3 محاولات من جديد؟':'متأكد من الحذف؟'))return;try{const gone=b.dataset.del==='lessons'?d.lessons.filter(l=>l.id===b.dataset.id):b.dataset.del==='subjects'?[...d.lessons.filter(l=>l.subject_id===b.dataset.id),...d.subjects.filter(x=>x.id===b.dataset.id)]:b.dataset.del==='quizzes'?(d.quizzes||[]).filter(q=>q.id===b.dataset.id).flatMap(q=>q.questions.map(x=>({url:x.img}))):[];
     await api.remove(b.dataset.del,b.dataset.id);await api.removeFiles(gone.flatMap(x=>[x.url,x.image]));route()}catch(x){alert(x.message)}});
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const q=d.quizzes.find(x=>x.id===b.dataset.edit);editing=q.id;editAt=-1;draft=JSON.parse(JSON.stringify(q.questions));route().then(()=>$('qf')?.scrollIntoView())});
   app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{try{await api.approve(b.dataset.ok,b.dataset.v==='1');route()}catch(x){alert(x.message)}});
   app.querySelectorAll('[data-join-ok]').forEach(b=>b.onclick=async()=>{try{await api.approveJoin(b.dataset.joinOk);route()}catch(x){alert(x.message)}});
   app.querySelectorAll('[data-save-price]').forEach(b=>b.onclick=async()=>{try{await api.setPrice(b.dataset.savePrice,toNum(app.querySelector(`[data-price="${b.dataset.savePrice}"]`).value));b.textContent='اتحفظ ✅'}catch(x){alert('مشكلة: '+x.message)}});
@@ -661,20 +692,33 @@ async function admin(){
     try{await api.setPass(st.id,nw);
       b.outerHTML=`<b dir="ltr">${nw}</b> ${wa(st.phone,`أهلاً ${st.name}\nكلمة السر الجديدة: ${nw}\nادخل برقم تليفونك، وغيرها من ☰ صفحتي.`,'📲 ابعتها')}`}catch(x){alert('مشكلة: '+x.message)}});
   if($('nf')) $('nf').onsubmit=async ev=>{ev.preventDefault();const body=$('nb').value.trim();if(!body)return;try{await api.add('announcements',{body,created_at:new Date().toISOString()});route()}catch(x){alert('مشكلة: '+x.message)}};
-  if($('qf')){const list=()=>$('qlist').innerHTML=draft.map((x,i)=>`<div class="info"><span>${i+1}. ${esc(x.q)} ${x.img?'🖼️':''}</span><button type="button" class="del" data-rm="${i}">شيل</button></div>`).join('');
-    $('qlist').onclick=e=>{if(e.target.dataset.rm!==undefined){draft.splice(e.target.dataset.rm,1);list()}};
-    const take=async()=>{let q=$('qq').value.trim(), raw=[0,1,2,3].map(i=>$('o'+i).value.trim()), o=raw.filter(Boolean), right=raw[Number($('qa').value)];
+  if($('qf')){const list=()=>$('qlist').innerHTML=draft.map((x,i)=>`<div class="info"><span>${i+1}. ${esc(x.q)} ${x.img?'🖼️':''}</span><span class="row"><button type="button" class="ghost" data-fix="${i}">✏️</button>${locked?'':`<button type="button" class="del" data-rm="${i}">شيل</button>`}</span></div>`).join('');
+    const locked=!!eq&&(d.quiz_results||[]).some(r=>r.quiz_id===eq.id);
+    const fill=x=>{[0,1,2,3,4,5].forEach(i=>{$('o'+i).value=x?.o[i]||'';if(i>3) app.querySelector(`[data-opt="${i}"]`).hidden=!(x&&x.o.length>4)});$('qq').value=x?.q||'';$('qa').value=String(x?.a||0);$('qi').value='';$('qadd').textContent=x?'💾 احفظ السؤال ده':'➕ ضيف السؤال'};
+    $('qlist').onclick=e=>{const k=e.target.dataset;if(k.rm!==undefined){draft.splice(k.rm,1);editAt=-1;fill();list()}
+      if(k.fix!==undefined){editAt=Number(k.fix);fill(draft[editAt]);$('qq').scrollIntoView({block:'center'})}};
+    const take=async()=>{let q=$('qq').value.trim(), raw=[0,1,2,3,4,5].map(i=>$('o'+i).value.trim()), o=raw.filter(Boolean), right=raw[Number($('qa').value)];
       const pic=$('qi').files[0]; if(!q&&pic) q='شوف الصورة';
       if(!q||o.length<2){alert('اكتب السؤال واختيارين على الأقل');return false}
       if(!right){alert('الإجابة الصح اختيار فاضي');return false}
-      let img='';if(pic){$('qadd').disabled=true;try{img=await api.upload(await shrink(pic))}catch(x){alert('مشكلة في الصورة: '+x.message);return false}finally{$('qadd').disabled=false}}
-      draft.push({q,o,a:o.indexOf(right),...(img?{img}:{})});['qi','qq','o0','o1','o2','o3'].forEach(id=>$(id).value='');$('qa').value='0';list();return true};
-    list(); $('qadd').onclick=take;
+      const old=draft[editAt];
+      if(locked&&!old){alert('مينفعش تزود أسئلة لاختبار فيه طلبة حلّوه. دوس ✏️ على السؤال اللي عايز تصلحه');return false}
+      if(locked&&o.length!==old.o.length){alert(`السؤال ده لازم يفضل ${old.o.length} اختيارات`);return false}
+      let img=old?.img||'';if(pic){$('qadd').disabled=true;try{img=await api.upload(await shrink(pic))}catch(x){alert('مشكلة في الصورة: '+x.message);return false}finally{$('qadd').disabled=false}}
+      const item={q,o,a:o.indexOf(right),...(img?{img}:{})};if(old) draft[editAt]=item; else draft.push(item);editAt=-1;fill();list();return true};
+    const bulk=()=>{if(locked){alert('مينفعش تزود أسئلة لاختبار فيه طلبة حلّوه');return false}const {items,errors}=parseQuestions($('bulk').value);
+      if(errors.length){alert('صلّح دول الأول:\n'+errors.slice(0,8).join('\n'));return false}
+      if(!items.length){alert('الصق الأسئلة الأول');return false}
+      draft.push(...items);$('bulk').value='';list();return true};
+    list(); $('qadd').onclick=take; $('bulkAdd').onclick=bulk;
+    if($('qcancel')) $('qcancel').onclick=()=>{editing=null;editAt=-1;draft=[];route()};
     $('qf').onsubmit=async ev=>{ev.preventDefault();const title=$('qt').value.trim();if(!title)return alert('اكتب عنوان الاختبار');
       let minutes;try{minutes=toNum($('qm').value)}catch{minutes=-1}if(minutes<0||minutes>300)return alert('الوقت رقم من 0 لـ 300 دقيقة');
+      if($('bulk').value.trim()&&!bulk())return;
       if(($('qq').value.trim()||$('qi').files[0])&&!await take())return;if(!draft.length)return alert('ضيف سؤال على الأقل');
       const btn=ev.target.querySelector('button.full:not(.ghost)');btn.disabled=true;
-      try{await api.add('quizzes',{subject_id:$('qs').value,unit_id:$('qu').value||null,title,minutes,questions:draft,created_at:new Date().toISOString()});draft=[];route()}catch(x){btn.disabled=false;alert('مشكلة: '+x.message)}}}
+      try{if(eq){const gone=eq.questions.map(x=>x.img).filter(u=>u&&!draft.some(y=>y.img===u));await api.updateQuiz(eq.id,{unit_id:$('qu').value||null,title,minutes,questions:draft});editing=null;await api.removeFiles(gone);alert('اتحفظ ✅')}
+      else await api.add('quizzes',{subject_id:$('qs').value,unit_id:$('qu').value||null,title,minutes,questions:draft,created_at:new Date().toISOString()});draft=[];editAt=-1;route()}catch(x){btn.disabled=false;alert('مشكلة: '+x.message)}}}
   const norm=v=>String(v).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
   if($('find')) $('find').oninput=()=>{const q=norm($('find').value.trim());app.querySelectorAll('[data-find]').forEach(r=>r.style.display=norm(r.dataset.find).includes(q)?'':'none')};
   app.querySelectorAll('[name=color]').forEach(r=>r.onchange=()=>paintTheme(r.value));
@@ -713,6 +757,7 @@ theme(store.get('dark', matchMedia('(prefers-color-scheme: dark)').matches));
 $('theme').onclick=()=>{const d=!document.documentElement.classList.contains('dark');store.set('dark',d);theme(d)};
 
 async function route(){
+  app.classList.remove('asst');
   if(location.hash==='#admin'||!store.get('token')){watermark(null);bottomNav(false)}
   $('demo').hidden=!DEMO; $('wafab').hidden=location.hash==='#admin';
   try{ const st=await api.settings(); payInfo=st.pay_info||''; header(st); await (location.hash==='#admin'?admin():student()); }
