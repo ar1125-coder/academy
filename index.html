@@ -131,8 +131,6 @@ header{position:sticky;top:0;z-index:9;box-shadow:0 4px 16px #0003}
 @media(prefers-reduced-motion:reduce){.qstep{animation:none}}
 .lead{display:flex;gap:12px;align-items:center}.lead.me{border:2px solid var(--brand)}.lead .medal{font-size:1.5rem;width:40px;text-align:center}
 .unit.locked{opacity:.55}.unit.locked .num{background:var(--mute)}
-#wm{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:170px;place-items:center;user-select:none}
-#wm[hidden]{display:none}#wm span{transform:rotate(-28deg);color:#888;opacity:.16;font-weight:800;font-size:.95rem;white-space:nowrap;text-align:center}
 .search{margin-bottom:12px}
 #bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
 #bottom[hidden]{display:none}#bottom button{flex:1;max-width:200px;margin:auto;background:none;color:var(--mute);padding:6px;font-size:.75rem;border-radius:14px}
@@ -242,6 +240,13 @@ img.initial{display:block;object-fit:cover;padding:0}
 html[dir=ltr] #wafab{left:auto;right:16px}html[dir=ltr] .unit,html[dir=ltr] .note,html[dir=ltr] td,html[dir=ltr] th{text-align:left}html[dir=ltr] .xm .xbar{flex-direction:row-reverse}.dua{direction:rtl}
 .field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.field b{display:block;overflow-wrap:anywhere}.field .ok{color:#16a34a;font-weight:700}.field .pen2{flex:none;width:44px;height:44px;padding:0;border-radius:50%;margin:0}
 body:has(.field) #wafab,body:has(.field) #toast{display:none}.fedit{padding-bottom:12px}.fedit[hidden]{display:none}
+.vbox{position:relative;margin-top:8px;overflow:hidden;border-radius:16px}.vbox iframe,.vbox video{margin:0;display:block}
+.vbox .mark{position:absolute;top:10%;left:5%;z-index:2;pointer-events:none;user-select:none;color:#fff;font-weight:800;font-size:1rem;letter-spacing:.05em;text-shadow:0 0 4px #000,0 0 2px #000;opacity:.65;white-space:nowrap;animation:roam 17s linear infinite alternate}
+.vbox.idle .mark{display:none}
+@keyframes roam{0%{top:8%;left:4%}25%{top:70%;left:38%}50%{top:22%;left:62%}75%{top:64%;left:10%}100%{top:12%;left:55%}}
+.vbox .big{position:absolute;bottom:52px;left:8px;z-index:3;width:40px;height:40px;padding:0;margin:0;border-radius:10px;background:#000a;color:#fff}
+.vbox.full{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;background:#000;display:flex;align-items:center}.viewer .vbox.full iframe,.viewer .vbox.full video{height:100%;aspect-ratio:auto;border-radius:0}
+.vbox.full .big{top:12px;bottom:auto}
 </style>
 </head>
 <body>
@@ -511,7 +516,11 @@ function examArt(s){const mark=esc(subjectMark(s)), name=esc(String(s.name).slic
   <path d="M0 300 40 272l30 16 44-26 40 28 30-18 36 26v2z" fill="#0b1b5c" opacity=".7"/></svg></aside>`}
 // المحاضرة كارت صغير، ومحتواها بيفتح في صفحة لوحده
 const lessonCard=(l,extra='')=>`<article class="card lec"><div class="row between"><b>${kindOf(l)==='video'?'🎬':kindOf(l)==='link'?'🔗':'📄'} ${esc(l.title)}</b><button type="button" class="go" data-lesson="${esc(l.id)}">▶️ بدء المحاضرة</button></div>${extra?`<div class="row lectools">${extra}</div>`:''}</article>`;
-function viewLesson(l,back){$('app').innerHTML=`<article class="card viewer"><button type="button" class="ghost" data-close>✕ خروج</button><h2>${esc(l.title)}</h2>${l.body?`<p style="white-space:pre-wrap">${esc(l.body)}</p>`:''}${media(l)}</article>`;
+function viewLesson(l,back){$('app').innerHTML=`<article class="card viewer"><button type="button" class="ghost" data-close>✕ خروج</button><h2>${esc(l.title)}</h2>${l.body?`<p style="white-space:pre-wrap">${esc(l.body)}</p>`:''}${marked(media(l))}</article>`;
+  const box=$('app').querySelector('.vbox');
+  if(box){const big=box.querySelector('.big'), v=box.querySelector('video');
+    big.onclick=()=>{const on=box.classList.toggle('full');big.textContent=on?'✕':'⛶'};
+    if(v){box.classList.add('idle');v.onplay=()=>box.classList.remove('idle');v.onpause=v.onended=()=>box.classList.add('idle')}}
   scrollTo(0,0);$('app').querySelector('[data-close]').onclick=()=>{scrollTo(0,0);back()}}
 
 // ---------- الأسعار والدفع ----------
@@ -524,8 +533,13 @@ const TRIES=3;
 const usedUp = r => !!r && !passed(r) && (r.attempts||1)>=TRIES;
 
 // ---------- علامة مائية باسم الطالب ----------
-function watermark(me){const w=$('wm'); if(!me){w.hidden=true;w.textContent='';return}
-  w.innerHTML=Array(16).fill(`<span>${esc(me.name.split(' ')[0])}<br><bdi>${esc(me.phone)}</bdi></span>`).join(''); w.hidden=false}
+// رقم الطالب بيظهر متحرك فوق الفيديو بس
+let markPhone='';
+function watermark(me){markPhone=me?.phone||''}
+// من غير ملء الشاشة بتاع المشغّل، عشان الرقم ما يختفيش. بداله زرار تكبير من المنصة
+function marked(html){if(!markPhone||!/<(iframe|video)\b/.test(html)) return html;
+  const v=html.replace(' allowfullscreen','').replace('; fullscreen','').replace(/(youtube-nocookie\.com\/embed\/[\w-]{11})/,'$1?fs=0').replace('<video controls','<video controls controlslist="nofullscreen" disablepictureinpicture playsinline');
+  return `<div class="vbox">${v}<span class="mark" aria-hidden="true" dir="ltr">${esc(markPhone)}</span><button type="button" class="big" aria-label="تكبير الفيديو">⛶</button></div>`}
 // ---------- خلط الأسئلة (ترتيب مختلف لكل طالب ولكل محاولة) ----------
 function shuffled(n,seed){let h=2166136261;for(const c of seed) h=Math.imul(h^c.charCodeAt(0),16777619);
   const rnd=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return (h>>>0)/4294967296};
